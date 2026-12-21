@@ -5,7 +5,7 @@ import type { Subscription, SubscriptionIn } from "../api/types";
 
 export type SheetState =
   | { kind: "subscription"; editing?: Subscription; preset?: Partial<SubscriptionIn> }
-  | { kind: "card" }
+  | { kind: "card"; tab?: "card" | "upi" | "gift" }
   | null;
 
 export interface ToastState {
@@ -23,7 +23,7 @@ interface Ui {
   dragging: boolean;
   setDrag: (y: number, dragging: boolean) => void;
   openSubscription: (editing?: Subscription, preset?: Partial<SubscriptionIn>) => void;
-  openAddCard: () => void;
+  openAddCard: (tab?: "card" | "upi" | "gift") => void;
   closeSheet: () => void;
   toastState: ToastState | null;
   toast: (text: string, undo?: () => void) => void;
@@ -72,7 +72,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
       dragging: drag.dragging,
       setDrag: (y, dragging) => setDragState({ y, dragging }),
       openSubscription: (editing, preset) => open({ kind: "subscription", editing, preset }),
-      openAddCard: () => open({ kind: "card" }),
+      openAddCard: (tab) => open({ kind: "card", tab }),
       closeSheet,
       toastState,
       toast,

@@ -78,7 +78,7 @@ export function AppShell() {
       {ui.sheet?.kind === "subscription" && (
         <SubscriptionSheet key={ui.sheet.editing?.id ?? "new"} editing={ui.sheet.editing} preset={ui.sheet.preset} />
       )}
-      {ui.sheet?.kind === "card" && <AddCardSheet />}
+      {ui.sheet?.kind === "card" && <AddCardSheet tab={ui.sheet.tab} />}
       <Toast />
     </div>
   );

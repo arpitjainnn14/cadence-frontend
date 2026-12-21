@@ -32,11 +32,11 @@ export function Cards() {
       right={
         <button
           type="button"
-          onClick={openAddCard}
+          onClick={() => openAddCard()}
           className="flex h-[34px] flex-none items-center gap-1.5 rounded-[17px] border-none bg-s2 px-[13px] text-[13px] font-medium text-fg"
         >
           <PlusIcon size={13} weight={2.6} />
-          Add card
+          Add
         </button>
       }
     />
