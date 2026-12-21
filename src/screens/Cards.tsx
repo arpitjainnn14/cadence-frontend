@@ -140,9 +140,24 @@ function TileGrid({ items, all, open }: { items: PaymentMethod[]; all: Subscript
               boxShadow: "inset 0 1px 0 rgba(255,255,255,0.65), 0 1px 2px rgba(0,0,0,0.12)",
             }}
           >
-            {look.logo === "apple" ? <AppleLogo size={20} /> : <Wordmark look={look} size={20} />}
-            <span className="text-xs font-semibold whitespace-nowrap tabular-nums" style={{ color: look.sub }}>
-              {u.count ? `${dualText(u.monthly)}/mo · ${plural(u.count, "subscription", "subscriptions")}` : "Not used yet"}
+            {look.logo === "apple" ? (
+              <span className="flex min-w-0 items-center gap-1.5">
+                <AppleLogo size={20} />
+                <span className="truncate text-sm font-semibold text-[#1d1d1f]">Gift Card</span>
+              </span>
+            ) : (
+              <Wordmark look={look} size={20} />
+            )}
+            {/* Two short lines, so a narrow tile never pushes the text past its edge. */}
+            <span className="flex min-w-0 flex-col text-xs font-semibold leading-snug tabular-nums" style={{ color: look.sub }}>
+              {u.count ? (
+                <>
+                  <span className="truncate">{dualText(u.monthly)}/mo</span>
+                  <span className="truncate font-medium opacity-80">{plural(u.count, "subscription", "subscriptions")}</span>
+                </>
+              ) : (
+                "Not used yet"
+              )}
             </span>
           </button>
         );
