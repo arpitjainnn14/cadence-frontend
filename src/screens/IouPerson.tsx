@@ -31,7 +31,7 @@ export function IouPerson() {
   const back = (
     <Link
       to="/ious"
-      className="flex h-8 items-center gap-0.5 self-start rounded-2xl bg-s2 pr-3 pl-1.5 text-[13px] font-medium text-fg no-underline"
+      className="relative flex h-8 items-center gap-0.5 self-start rounded-2xl bg-s2 pr-3 pl-1.5 text-[13px] font-medium text-fg no-underline before:absolute before:-inset-1.5 before:content-['']"
     >
       <ChevronLeft size={17} />
       Vasool
@@ -73,7 +73,7 @@ export function IouPerson() {
               <button
                 type="button"
                 onClick={() => openIou(undefined, { personId: p.id, personName: p.name })}
-                className="border-none bg-transparent p-0 text-sm text-fg2"
+                className="relative border-none bg-transparent p-0 text-sm text-fg2 before:absolute before:-inset-x-2 before:-inset-y-4 before:content-['']"
               >
                 Add here
               </button>
@@ -176,7 +176,7 @@ function ItemRow({ item: it, person, divider }: { item: IouItem; person: IouPers
           <button
             type="button"
             onClick={() => openRepay(it, person.name)}
-            className="h-7 rounded-[14px] border-none bg-s2 px-3 text-[12.5px] font-medium whitespace-nowrap text-fg"
+            className="relative h-7 rounded-[14px] border-none bg-s2 px-3 text-[12.5px] font-medium whitespace-nowrap text-fg before:absolute before:-inset-x-1 before:-inset-y-2 before:content-['']"
           >
             {get ? "Paid back" : "I paid"}
           </button>

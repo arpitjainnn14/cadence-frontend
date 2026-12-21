@@ -35,7 +35,7 @@ export function CardDetail() {
   const back = (
     <Link
       to="/cards"
-      className="flex h-8 items-center gap-0.5 self-start rounded-2xl bg-s2 pr-3 pl-1.5 text-[13px] font-medium text-fg no-underline"
+      className="relative flex h-8 items-center gap-0.5 self-start rounded-2xl bg-s2 pr-3 pl-1.5 text-[13px] font-medium text-fg no-underline before:absolute before:-inset-1.5 before:content-['']"
     >
       <ChevronLeft size={17} />
       Wallet

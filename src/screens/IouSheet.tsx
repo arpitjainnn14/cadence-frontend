@@ -115,7 +115,7 @@ export function IouSheet({ editing, preset }: Props) {
     >
       <Segmented<IouDirection>
         tone="inset"
-        height={38}
+        height={44}
         value={direction}
         onChange={(d) => (clearErr(), setDirection(d))}
         options={[

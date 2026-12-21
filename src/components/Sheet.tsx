@@ -87,7 +87,7 @@ export function Sheet({ title, children, footer }: Props) {
         <div onPointerDown={onGrab} className="flex-none touch-none px-5 pt-2" style={{ cursor: desk ? "default" : "grab" }}>
           {!desk && <div className="mx-auto mb-1.5 h-[5px] w-[38px] rounded-[3px] bg-hair2" />}
           <div className="grid h-[46px] grid-cols-[72px_1fr_72px] items-center">
-            <button type="button" onClick={closeSheet} className="justify-self-start border-none bg-transparent p-0 text-[15px] text-fg2">
+            <button type="button" onClick={closeSheet} className="h-11 justify-self-start border-none bg-transparent p-0 pr-4 text-[15px] text-fg2">
               Cancel
             </button>
             <span className="text-center text-base font-semibold tracking-[-0.01em]">{title}</span>

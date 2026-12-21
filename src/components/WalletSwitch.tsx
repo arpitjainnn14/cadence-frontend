@@ -9,7 +9,7 @@ export function WalletSwitch({ active, extra }: { active: WalletView; extra?: Re
   return (
     <div className="flex items-center gap-2">
       <Segmented<WalletView>
-        height={36}
+        height={44}
         className="min-w-0 flex-1 sm:max-w-[240px]"
         value={active}
         onChange={(v) => navigate(v === "cards" ? "/cards" : "/pots", { replace: true })}

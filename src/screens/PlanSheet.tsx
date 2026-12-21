@@ -244,7 +244,7 @@ function PlanEditor({ plan }: { plan: Plan | null }) {
                         placeholder="What for"
                         maxLength={60}
                         aria-label="What for"
-                        className="h-9 w-full min-w-0 rounded-lg border-none bg-s2 px-2 text-[15px] font-medium text-fg"
+                        className="h-11 w-full min-w-0 rounded-lg border-none bg-s2 px-2 text-[15px] font-medium text-fg"
                         style={bad && !l.label.trim() ? { boxShadow: "inset 0 0 0 1.5px var(--color-warn)" } : undefined}
                       />
                     ) : (

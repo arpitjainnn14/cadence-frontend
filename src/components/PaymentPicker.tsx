@@ -29,7 +29,7 @@ export function PaymentPicker({ value, onChange, emptyHint, label = "Paid with" 
         <button
           type="button"
           onClick={() => setOpen(!open)}
-          className="h-[30px] rounded-[15px] border-none bg-s2 px-3 text-[13px] font-medium text-fg"
+          className="relative h-[30px] rounded-[15px] border-none bg-s2 px-3 text-[13px] font-medium text-fg before:absolute before:-inset-x-1 before:-inset-y-2.5 before:content-['']"
         >
           {open ? "Done" : pm ? "Change" : "Choose"}
         </button>

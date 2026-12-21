@@ -71,7 +71,7 @@ export function HomeWallet({ visible, onVisibleChange, monthly, halfYearly, year
           type="button"
           onClick={() => setShowHalf(!showHalf)}
           aria-pressed={showHalf}
-          className={`h-[22px] rounded-[11px] border-none px-2 text-[11px] font-medium transition-colors duration-200 ${
+          className={`relative h-[22px] rounded-[11px] border-none px-2 text-[11px] font-medium transition-colors duration-200 before:absolute before:-inset-x-1.5 before:-inset-y-3 before:content-[''] ${
             showHalf ? "bg-inv text-invfg" : "bg-s2 text-fg"
           }`}
         >
