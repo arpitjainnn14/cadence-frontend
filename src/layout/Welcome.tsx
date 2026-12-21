@@ -7,6 +7,7 @@
 // - The countdown starts once the facts have arrived (or after 1.5s without
 //   them), so on app open it doesn't run out behind the splash.
 // - With "reduce motion" it's the same screen without movement.
+// - Your day streak shows as a flame chip under the name (lib/streak.ts).
 // - First name: /api/auth/me only has the email, so it's the email's first
 //   word ("arpit.jain@…" -> "Arpit").
 import { CalendarClock, Gauge, HandCoins } from "lucide-react";
@@ -14,6 +15,8 @@ import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useIouSummary, useMe, useSummary } from "../data/queries";
 import { LiquidText } from "../components/ui/liquid-text";
+import { StreakChip } from "../components/StreakChip";
+import { touchStreak } from "../lib/streak";
 import { firstName, greeting, markWelcomed, shouldWelcome, welcomeFacts, type FactKind } from "../lib/welcome";
 
 const SHOW_MS = 2400;
@@ -26,14 +29,16 @@ const ICON: Record<FactKind, ReactNode> = {
   over: <Gauge size={18} />,
 };
 
-export function Welcome({ extra }: { extra?: ReactNode }) {
+export function Welcome() {
+  // Opening the app counts towards the day streak (lib/streak.ts), shown as a flame chip.
+  const [streak] = useState(() => touchStreak());
   // Decided once, when Home first mounts.
   const [open, setOpen] = useState(() => shouldWelcome());
   useEffect(() => {
     if (open) markWelcomed();
   }, [open]);
   const close = useCallback(() => setOpen(false), []);
-  return <AnimatePresence>{open && <WelcomeCard key="welcome" extra={extra} onDone={close} />}</AnimatePresence>;
+  return <AnimatePresence>{open && <WelcomeCard key="welcome" extra={<StreakChip days={streak.count} className="mt-1" />} onDone={close} />}</AnimatePresence>;
 }
 
 function WelcomeCard({ onDone, extra }: { onDone: () => void; extra?: ReactNode }) {
