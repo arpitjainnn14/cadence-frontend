@@ -69,3 +69,29 @@ describe("drawn card text", () => {
     expect([slice.bank, slice.name]).toEqual(["slice", ""]);
   });
 });
+
+describe("cardLook gift card", () => {
+  const gift = (name: string, color: string | null = null): PaymentMethod => ({
+    ...pm("g", name, null),
+    type: "gift_card",
+    name,
+    color,
+  });
+
+  it("draws Apple Gift Card as a light gift face with no network", () => {
+    expect(cardLook(gift("Apple Gift Card"))).toMatchObject({
+      kind: "gift",
+      bank: "Apple",
+      name: "Gift Card",
+      network: null,
+      bg: "#f1f1f4",
+      ink: "#111111",
+    });
+  });
+
+  it("mixes other gift cards from their colour", () => {
+    const look = cardLook(gift("Amazon Gift Card", "#D98A1C"));
+    expect(look).toMatchObject({ kind: "gift", bank: "Amazon", network: null });
+    expect(look.bg).toContain("#D98A1C");
+  });
+});

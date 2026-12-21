@@ -91,7 +91,7 @@ function DrawnFace({ look, upi, badge }: { look: CardLook; upi: boolean; badge?:
         </div>
 
         {/* EMV chip */}
-        {!upi && (
+        {!upi && look.kind !== "gift" && (
           <div
             className="absolute"
             style={{
@@ -104,6 +104,29 @@ function DrawnFace({ look, upi, badge }: { look: CardLook; upi: boolean; badge?:
               boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.18)",
             }}
           />
+        )}
+
+        {/* gift ribbon: a diagonal strip across the bottom-right corner, with a small bow dot */}
+        {look.kind === "gift" && (
+          <>
+            <div
+              className="absolute"
+              style={{
+                right: "-9cqw",
+                bottom: "9cqw",
+                width: "46cqw",
+                height: "6cqw",
+                transform: "rotate(-35deg)",
+                background: look.ribbon,
+                opacity: 0.95,
+                boxShadow: "0 1px 3px rgba(0,0,0,0.18)",
+              }}
+            />
+            <div
+              className="absolute rounded-full"
+              style={{ left: "7cqw", bottom: "6.4cqw", width: "4cqw", height: "4cqw", background: look.ribbon }}
+            />
+          </>
         )}
 
         {/* network mark, bottom-right */}

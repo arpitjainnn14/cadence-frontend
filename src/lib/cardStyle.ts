@@ -8,7 +8,7 @@
 import type { Network, PaymentMethod } from "../api/types";
 
 export interface CardLook {
-  kind: "card" | "upi";
+  kind: "card" | "upi" | "gift";
   bank: string;
   name: string;
   network: Network;
@@ -21,6 +21,8 @@ export interface CardLook {
   /** Brand quirks of the wordmark, e.g. "slice" in lowercase, ICICI in italics. */
   lowercase?: boolean;
   italic?: boolean;
+  /** Gift cards: the ribbon corner's CSS background (iridescent for Apple, else the ink). */
+  ribbon?: string;
 }
 
 type Preset = Partial<Omit<CardLook, "bg" | "ink" | "sub">>;
@@ -44,6 +46,7 @@ const PASTELS: Record<string, Pastel> = {
   phonepe: { bg: "#d9c6f2", ink: "#5f259f", sub: "#6e4a9c" },
   paytm: { bg: "#bfe9f8", ink: "#0b3d8c", sub: "#2a6a8c", lowercase: true },
   "cred upi": { bg: "#d6d6d3", ink: "#1a1a1a", sub: "#4a4a48" },
+  "apple gift card": { bg: "#f1f1f4", ink: "#111111", sub: "#5a5a60" },
   "slice upi": { bg: "#d1b9f8", ink: "#4a1aa8", sub: "#6a46b8", lowercase: true },
 };
 
@@ -105,8 +108,20 @@ export function cardLook(pm: PaymentMethod): CardLook {
   const preset = PRESETS[`${key}|${pm.network}`] ?? PRESETS[key] ?? {};
   const tone = TONES[hash(key) % TONES.length];
   const upi = pm.type === "upi";
+  const gift = pm.type === "gift_card";
   // A colour you picked (Add card) beats the built-in look; null means "we pick".
   const pastel = pm.color ? pastelOf(pm.color) : (PASTELS[`${key}|${pm.network}`] ?? PASTELS[key] ?? pastelOf(tone));
+  if (gift) {
+    const apple = !pm.color && key === "apple gift card";
+    return {
+      kind: "gift",
+      bank: pm.name.replace(/\s+gift card$/i, "") || pm.name,
+      name: "Gift Card",
+      network: null,
+      ...pastel,
+      ribbon: apple ? "linear-gradient(135deg,#ff6ec4,#7873f5,#4adede)" : pastel.ink,
+    };
+  }
   return {
     kind: upi ? "upi" : "card",
     bank: upi ? pm.name : (BANK_ON_CARD[(pm.bank ?? "").toLowerCase()] ?? pm.bank ?? pm.name),
