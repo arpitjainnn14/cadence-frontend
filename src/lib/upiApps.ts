@@ -31,13 +31,24 @@ export function upiLogoUrl(app: UpiApp): string {
 }
 
 /** The apps, each flagged `added` when you already have a UPI method of that name. */
+const UPI_ALIASES: Record<string, string> = { "google pay": "gpay" };
+
+/**
+ * One key per app, however the name was saved: case and spaces ignored, a
+ * trailing "UPI" dropped ("CRED UPI" is CRED), and "Google Pay" read as GPay.
+ */
+function upiKey(name: string): string {
+  const n = name.trim().toLowerCase().replace(/\s+upi$/, "").trim();
+  return UPI_ALIASES[n] ?? n;
+}
+
 export function upiPresets(existing: PaymentMethod[]): (UpiApp & { added: boolean })[] {
-  const have = new Set(existing.filter((p) => p.type === "upi").map((p) => p.name.trim().toLowerCase()));
-  return UPI_APPS.map((a) => ({ ...a, added: have.has(a.name.toLowerCase()) }));
+  const have = new Set(existing.filter((p) => p.type === "upi").map((p) => upiKey(p.name)));
+  return UPI_APPS.map((a) => ({ ...a, added: have.has(upiKey(a.name)) }));
 }
 
 /** True when a UPI method with this name (ignoring case and spaces) is already added. */
 export function hasUpiApp(name: string, existing: PaymentMethod[]): boolean {
-  const n = name.trim().toLowerCase();
-  return existing.some((p) => p.type === "upi" && p.name.trim().toLowerCase() === n);
+  const n = upiKey(name);
+  return existing.some((p) => p.type === "upi" && upiKey(p.name) === n);
 }

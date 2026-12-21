@@ -45,3 +45,17 @@ describe("hasUpiApp", () => {
     expect(hasUpiApp("Mobikwik", [{ ...upi, type: "credit_card" } as PaymentMethod])).toBe(false);
   });
 });
+
+describe("UPI names saved with a suffix or full brand name", () => {
+  const saved = [pm("upi", "CRED UPI"), pm("upi", "slice UPI"), pm("upi", "Google Pay")];
+  it("marks the matching tiles as added", () => {
+    const p = upiPresets(saved);
+    expect(p.filter((a) => a.added).map((a) => a.name).sort()).toEqual(["CRED", "GPay", "slice"]);
+  });
+  it("blocks typing either form of a name that is already added", () => {
+    expect(hasUpiApp("CRED", saved)).toBe(true);
+    expect(hasUpiApp("slice upi", saved)).toBe(true);
+    expect(hasUpiApp("GPay", saved)).toBe(true);
+    expect(hasUpiApp("Navi", saved)).toBe(false);
+  });
+});
