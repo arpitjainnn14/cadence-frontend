@@ -22,9 +22,9 @@ export function Ious() {
   const header = (
     <ScreenHeader
       eyebrow={
-        summary.data ? `You get ${iouAmount(summary.data.you_get)} · You give ${iouAmount(summary.data.you_give)}` : " "
+        summary.data ? `To collect ${iouAmount(summary.data.you_get)} · To pay ${iouAmount(summary.data.you_give)}` : " "
       }
-      title="IOUs"
+      title="Paisa Vasool"
       right={
         <button
           type="button"

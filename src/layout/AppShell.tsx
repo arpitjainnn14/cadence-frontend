@@ -20,7 +20,7 @@ const TABS = [
   { to: "/subscriptions", label: "Subscriptions", Icon: ListIcon },
   { to: "/insights", label: "Insights", Icon: PieIcon },
   { to: "/cards", label: "Cards", Icon: CardIcon },
-  { to: "/ious", label: "IOUs", Icon: ArrowsIcon },
+  { to: "/ious", label: "Vasool", Icon: ArrowsIcon },
 ] as const;
 
 function useTabIndex(): number {

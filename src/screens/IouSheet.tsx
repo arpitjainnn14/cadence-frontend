@@ -98,10 +98,10 @@ export function IouSheet({ editing, preset }: Props) {
 
   return (
     <Sheet
-      title={editing ? "Edit IOU" : "New IOU"}
+      title={editing ? "Edit entry" : "New entry"}
       footer={
         <PrimaryButton type="button" onClick={onSave} disabled={save.isPending}>
-          {save.isPending ? "Saving…" : editing ? "Save changes" : "Add IOU"}
+          {save.isPending ? "Saving…" : editing ? "Save changes" : "Add"}
         </PrimaryButton>
       }
     >
@@ -111,8 +111,8 @@ export function IouSheet({ editing, preset }: Props) {
         value={direction}
         onChange={(d) => (clearErr(), setDirection(d))}
         options={[
-          { value: "they_owe", label: "You get" },
-          { value: "i_owe", label: "You give" },
+          { value: "they_owe", label: "To collect" },
+          { value: "i_owe", label: "To pay" },
         ]}
       />
 
@@ -272,7 +272,7 @@ export function IouSheet({ editing, preset }: Props) {
             confirming ? "bg-[#d0453c] text-white" : "bg-warnbg text-warn"
           }`}
         >
-          {confirming ? "Tap again to delete" : "Delete IOU"}
+          {confirming ? "Tap again to delete" : "Delete entry"}
         </button>
       )}
     </Sheet>

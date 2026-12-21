@@ -1,5 +1,5 @@
 // Wording and small rules for IOUs, in one place so the copy is easy to check.
-// Directions: they_owe = "You get" (green), i_owe = "You give" (amber).
+// Directions: they_owe = "To collect" (green), i_owe = "To pay" (amber); the tab is "Paisa Vasool".
 import type { IouDirection, IouPerson, IouSummary } from "../api/types";
 import { daysUntil, toNum } from "./format";
 
@@ -12,7 +12,7 @@ export function iouAmount(v: string | number): string {
   return (paise % 100 === 0 ? whole : withPaise).format(paise / 100);
 }
 
-export const directionLabel = (d: IouDirection): string => (d === "they_owe" ? "You get" : "You give");
+export const directionLabel = (d: IouDirection): string => (d === "they_owe" ? "To collect" : "To pay");
 
 /** "Papa owes you ₹61,000" / "You owe Aman ₹800" / "All settled". */
 export function balanceLine(p: IouPerson): string {
@@ -31,10 +31,10 @@ export const repaymentLine = (personName: string, direction: IouDirection, amoun
 /** Home's one-liner; a side that is zero is left out, and null means "show nothing". */
 export function summaryLine(s: IouSummary): string | null {
   const parts = [
-    toNum(s.you_get) > 0 ? `You get ${iouAmount(s.you_get)}` : null,
-    toNum(s.you_give) > 0 ? `You give ${iouAmount(s.you_give)}` : null,
+    toNum(s.you_get) > 0 ? `To collect ${iouAmount(s.you_get)}` : null,
+    toNum(s.you_give) > 0 ? `To pay ${iouAmount(s.you_give)}` : null,
   ].filter((x): x is string => !!x);
-  return parts.length ? ["IOUs", ...parts].join(" · ") : null;
+  return parts.length ? ["Paisa Vasool", ...parts].join(" · ") : null;
 }
 
 export type DueState = "overdue" | "today" | "later";

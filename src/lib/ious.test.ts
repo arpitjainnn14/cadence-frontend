@@ -45,11 +45,11 @@ describe("repaymentLine", () => {
 
 describe("summaryLine", () => {
   it("shows both totals", () => {
-    expect(summaryLine({ you_get: "64200.00", you_give: "3000.00" })).toBe("IOUs · You get ₹64,200 · You give ₹3,000");
+    expect(summaryLine({ you_get: "64200.00", you_give: "3000.00" })).toBe("Paisa Vasool · To collect ₹64,200 · To pay ₹3,000");
   });
   it("leaves out a side that is zero", () => {
-    expect(summaryLine({ you_get: "64200.00", you_give: "0.00" })).toBe("IOUs · You get ₹64,200");
-    expect(summaryLine({ you_get: "0.00", you_give: "800.00" })).toBe("IOUs · You give ₹800");
+    expect(summaryLine({ you_get: "64200.00", you_give: "0.00" })).toBe("Paisa Vasool · To collect ₹64,200");
+    expect(summaryLine({ you_get: "0.00", you_give: "800.00" })).toBe("Paisa Vasool · To pay ₹800");
   });
   it("is null when there is nothing either way", () => {
     expect(summaryLine({ you_get: "0.00", you_give: "0.00" })).toBeNull();
@@ -58,8 +58,8 @@ describe("summaryLine", () => {
 
 describe("directionLabel", () => {
   it("maps the API values to the owner's words", () => {
-    expect(directionLabel("they_owe")).toBe("You get");
-    expect(directionLabel("i_owe")).toBe("You give");
+    expect(directionLabel("they_owe")).toBe("To collect");
+    expect(directionLabel("i_owe")).toBe("To pay");
   });
 });
 
