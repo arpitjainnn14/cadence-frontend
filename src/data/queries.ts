@@ -3,7 +3,7 @@
 import { QueryCache, QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AuthError } from "../api/client";
 import { api } from "../api/endpoints";
-import type { IouItemIn, IouItemPatch, IouRepaymentIn, PaymentMethod, Period, Subscription, SubscriptionIn } from "../api/types";
+import type { IouItemIn, Me, IouItemPatch, IouRepaymentIn, PaymentMethod, Period, Subscription, SubscriptionIn } from "../api/types";
 import { paymentLabels } from "../lib/cardStyle";
 import { signOut } from "./signOut";
 
@@ -183,12 +183,17 @@ export function useUpdateCard() {
   });
 }
 
+/**
+ * Sign in. The app doesn't switch to Home by itself: the sign-in screen plays
+ * its "cards tuck in" moment first, then calls `enter(me)` (see Login.tsx).
+ */
 export function useLogin() {
   const qc = useQueryClient();
-  return useMutation({
+  const mutation = useMutation({
     mutationFn: ({ email, password }: { email: string; password: string }) => api.login(email, password),
-    onSuccess: (me) => qc.setQueryData(keys.me, me),
   });
+  const enter = (me: Me) => qc.setQueryData(keys.me, me);
+  return Object.assign(mutation, { enter });
 }
 
 /** Returns a function that signs out immediately (see signOut.ts). */

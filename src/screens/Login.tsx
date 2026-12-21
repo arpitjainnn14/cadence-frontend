@@ -5,9 +5,14 @@
 // - a friendly 15-minute countdown when the backend rate-limits (429)
 // - a soft entrance; all motion is switched off for "reduce motion" users
 //   (see the prefers-reduced-motion rule in index.css)
+// - the wallet comes alive (components/LoginWallet.tsx): pastel cards peek out
+//   of the green pouch and react as you type; on success they tuck in and the
+//   wallet zooms away before Home appears
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useReducedMotion } from "framer-motion";
 import { ApiError } from "../api/client";
-import { APP_NAME, AppTile, TAGLINE } from "../brand";
+import { APP_NAME, TAGLINE } from "../brand";
+import { LoginWallet, type WalletMood } from "../components/LoginWallet";
 import { CheckIcon, EyeIcon, EyeOffIcon } from "../components/Icons";
 import { justSignedOut } from "../data/signOut";
 import { MadeBy } from "../components/MadeBy";
@@ -25,6 +30,10 @@ export function Login() {
   const [now, setNow] = useState(Date.now());
   const passwordRef = useRef<HTMLInputElement>(null);
   const login = useLogin();
+  const reduce = useReducedMotion();
+  const [mood, setMood] = useState<WalletMood>("idle"); // which field has focus
+  const [tick, setTick] = useState(0); // keystrokes, for the wallet
+  const [done, setDone] = useState(false); // signed in, playing the exit
 
   // Tick once a second while locked out; clear the lock when it runs out.
   useEffect(() => {
@@ -57,9 +66,13 @@ export function Login() {
     login.mutate(
       { email: email.trim(), password },
       {
-        onSuccess: () => {
+        onSuccess: (me) => {
           saveLastEmail(email.trim());
           setPassword("");
+          // Let the cards tuck in and the wallet zoom away, then show Home.
+          if (reduce) return login.enter(me);
+          setDone(true);
+          setTimeout(() => login.enter(me), 880);
         },
         onError: (err) => {
           if (err instanceof ApiError && err.status === 429) {
@@ -87,11 +100,10 @@ export function Login() {
       style={{ padding: "calc(env(safe-area-inset-top, 0px) + 24px) 24px calc(env(safe-area-inset-bottom, 0px) + 16px)" }}
     >
       <div />
-      <div className="flex w-full max-w-[340px] flex-col gap-9">
+      <div className="flex w-full max-w-[340px] flex-col gap-7">
         <div className="flex flex-col items-center gap-[18px] text-center">
-          <div style={{ animation: "logoIn .7s cubic-bezier(.3,1.4,.4,1) both" }}>
-            <AppTile size={60} className="rounded-[13.5px] shadow-[0_10px_30px_-12px_rgba(0,0,0,0.6)]" />
-          </div>
+          <LoginWallet mood={mood} tick={tick} done={done} />
+          <div className={fadeOut} style={{ opacity: done ? 0 : 1 }}>
           <div className="flex flex-col gap-1.5" style={{ animation: "fadeIn .5s ease .12s both" }}>
             <h1 className="m-0 text-[28px] font-bold tracking-[-0.035em]">Sign in to {APP_NAME}</h1>
             <p className="m-0 text-[15px] text-fg2">{TAGLINE}</p>
@@ -101,8 +113,10 @@ export function Login() {
               </p>
             )}
           </div>
+          </div>
         </div>
 
+        <div className={fadeOut} style={{ opacity: done ? 0 : 1, transform: done ? "translateY(14px)" : undefined }}>
         <form
           key={shakeKey}
           onSubmit={submit}
@@ -120,7 +134,10 @@ export function Login() {
               onChange={(e) => {
                 setEmail(e.target.value);
                 setError("");
+                setTick((t) => t + 1);
               }}
+              onFocus={() => setMood("email")}
+              onBlur={() => setMood("idle")}
               placeholder="you@example.com"
               className="field bg-s1!"
             />
@@ -136,7 +153,10 @@ export function Login() {
                 onChange={(e) => {
                   setPassword(e.target.value);
                   setError("");
+                  setTick((t) => t + 1);
                 }}
+                onFocus={() => setMood("password")}
+                onBlur={() => setMood("idle")}
                 placeholder="Password"
                 className="field w-full bg-s1! pr-12!"
                 style={error ? { borderColor: "var(--color-warn)" } : undefined}
@@ -170,18 +190,24 @@ export function Login() {
 
           <button
             type="submit"
-            disabled={login.isPending || locked}
+            disabled={login.isPending || locked || done}
             className="mt-2 flex h-[50px] items-center justify-center gap-2.5 rounded-xl border-none bg-inv text-base font-semibold text-invfg transition-[transform,opacity] duration-150 active:scale-[0.98] disabled:opacity-60"
           >
             {login.isPending && <Spinner />}
-            {login.isPending ? "Signing in…" : locked ? "Please wait" : "Continue"}
+            {done ? "Signed in" : login.isPending ? "Signing in…" : locked ? "Please wait" : "Continue"}
           </button>
         </form>
+        </div>
       </div>
-      <MadeBy className="pt-8" />
+      <div className={fadeOut} style={{ opacity: done ? 0 : 1 }}>
+        <MadeBy className="pt-8" />
+      </div>
     </div>
   );
 }
+
+// Signed in: the title, form and credit fade away while the wallet zooms.
+const fadeOut = "transition-[opacity,transform] duration-300 ease-out";
 
 function Spinner() {
   return (
