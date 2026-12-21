@@ -4,6 +4,9 @@
 // - `motion.*` -> `m.*` so it runs under <LazyMotion> (see src/ui/MotionProvider.tsx)
 // - colours use the app's theme tokens (bg-bg, text-fg, s2/hair2) instead of
 //   fixed dark hex values, so it matches the light theme too
+// - `renderGreeting` lets the caller draw the greeting (the splash uses
+//   liquid-glass lettering, see liquid-text.tsx); `ambient` turns off the
+//   radial backlight
 'use client';
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
@@ -34,6 +37,10 @@ export interface IntroLoaderProps extends React.HTMLAttributes<HTMLDivElement> {
   allowSkip?: boolean;
   /** Speed multiplier (e.g. 1 = normal, 1.5 = fast) */
   speedMultiplier?: number;
+  /** Cadence: draw the greeting yourself (default: plain text). */
+  renderGreeting?: (text: string) => React.ReactNode;
+  /** Cadence: the soft radial backlight behind the greeting (default true). */
+  ambient?: boolean;
 }
 
 const DEFAULT_GREETINGS: GreetingItem[] = [
@@ -54,6 +61,8 @@ export const IntroLoader: React.FC<IntroLoaderProps> = ({
   showLangBadge = true,
   allowSkip = true,
   speedMultiplier = 1,
+  renderGreeting,
+  ambient = true,
   className,
   ...props
 }) => {
@@ -160,9 +169,9 @@ export const IntroLoader: React.FC<IntroLoaderProps> = ({
           {...(props as any)}
         >
           {/* Subtle Ambient Radial Backlight */}
-          <div className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden">
+          {ambient && <div className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden">
             <div className="h-72 w-72 sm:h-96 sm:w-96 rounded-full bg-fg/[0.035] blur-[80px]" />
-          </div>
+          </div>}
 
           {/* Screen Reader Live Announcements (WCAG AA) */}
           <div className="sr-only" aria-live="polite" aria-atomic="true">
@@ -210,9 +219,13 @@ export const IntroLoader: React.FC<IntroLoaderProps> = ({
               transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               className="flex items-center justify-center text-center"
             >
-              <span className="text-3xl sm:text-4xl md:text-5xl font-medium text-fg tracking-tight">
-                {currentGreeting.text}
-              </span>
+              {renderGreeting ? (
+                renderGreeting(currentGreeting.text)
+              ) : (
+                <span className="text-3xl sm:text-4xl md:text-5xl font-medium text-fg tracking-tight">
+                  {currentGreeting.text}
+                </span>
+              )}
             </m.div>
           </div>
 
