@@ -8,9 +8,10 @@ import { RowGroup, SubRow } from "../components/SubRow";
 import { upcomingRow } from "../components/rowProps";
 import { HomeWallet } from "../components/HomeWallet";
 import { BudgetMeter } from "../components/BudgetMeter";
-import { useIouSummary, usePaymentMethodMap, useSubscriptions, useSummary } from "../data/queries";
+import { useIouSummary, useOpenPlan, usePaymentMethodMap, usePots, useSavingsSummary, useSubscriptions, useSummary } from "../data/queries";
 import { longToday, toNum } from "../lib/format";
 import { summaryLine } from "../lib/ious";
+import { homePlanLine, savedLine } from "../lib/savings";
 import { dualText, usageOf } from "../lib/money";
 import { useUi } from "../ui/UiContext";
 import { useIsDesktop } from "../ui/useIsDesktop";
@@ -19,9 +20,12 @@ import { APP_NAME, AppTile } from "../brand";
 export function Home() {
   const summary = useSummary();
   const ious = useIouSummary();
+  const pots = usePots();
+  const savings = useSavingsSummary();
+  const plan = useOpenPlan();
   const subs = useSubscriptions();
   const pms = usePaymentMethodMap();
-  const { openSubscription } = useUi();
+  const { openSubscription, openPlan } = useUi();
   const desk = useIsDesktop();
   const { dark, toggle: toggleTheme } = useTheme();
   const [amountsVisible, setAmountsVisible] = useState(true); // the wallet's eye button
@@ -128,19 +132,36 @@ export function Home() {
     });
 
   const iouLine = ious.data ? summaryLine(ious.data) : null;
+  const savedText = savings.data && (pots.data?.length ?? 0) > 0 ? savedLine(savings.data) : null;
+  const planText = homePlanLine(plan.data);
+  const lineCls =
+    "flex min-h-11 w-full items-center justify-between gap-3 rounded-[14px] border-none bg-s1 px-4 py-2.5 text-left text-[14px] font-medium text-fg no-underline shadow-lift transition-transform duration-150 active:scale-[0.985]";
 
   return (
     <div className="flex animate-screen-in flex-col gap-7">
       {header}
-      {iouLine && (
-        // One line for money lent and borrowed; tapping opens the IOUs tab.
-        <Link
-          to="/ious"
-          className="-mt-2 flex min-h-11 items-center justify-between gap-3 rounded-[14px] bg-s1 px-4 py-2.5 text-[14px] font-medium text-fg no-underline shadow-lift transition-transform duration-150 active:scale-[0.985]"
-        >
-          <span className="min-w-0">{iouLine}</span>
-          <ChevronRight size={16} className="flex-none text-fg3" />
-        </Link>
+      {(iouLine || savedText || planText) && (
+        // One line each for Paisa Vasool, savings and the open cash plan; each opens its screen.
+        <div className="-mt-2 flex flex-col gap-2">
+          {iouLine && (
+            <Link to="/ious" className={lineCls}>
+              <span className="min-w-0">{iouLine}</span>
+              <ChevronRight size={16} className="flex-none text-fg3" />
+            </Link>
+          )}
+          {savedText && (
+            <Link to="/pots" className={lineCls}>
+              <span className="min-w-0">{savedText}</span>
+              <ChevronRight size={16} className="flex-none text-fg3" />
+            </Link>
+          )}
+          {planText && (
+            <button type="button" onClick={openPlan} className={lineCls}>
+              <span className="min-w-0">{planText}</span>
+              <ChevronRight size={16} className="flex-none text-fg3" />
+            </button>
+          )}
+        </div>
       )}
       <div className="grid items-start gap-x-10 gap-y-8" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 350px), 1fr))" }}>
         {/* Wallet with the totals, and the ₹ budget meter under it */}
