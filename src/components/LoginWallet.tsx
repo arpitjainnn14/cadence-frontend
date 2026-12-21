@@ -6,6 +6,9 @@
 // It reacts to the form:
 // - typing your email: a card pops up to peek, a different one per letter
 // - in the password field: the cards sink a little (shy) and wiggle as you type
+// - wrong password: the wallet shakes and the front card gets a "Declined" stamp
+// - show password: the front card rises and flips to its back (magnetic
+//   strip, signature panel, CVV)
 // - signed in: the cards tuck in, the pouch squashes, then the whole wallet
 //   zooms up and fades as Home takes over (Login.tsx waits for it)
 // Only transforms and opacity are animated. With "reduce motion" it's a still
@@ -13,6 +16,7 @@
 import { animate, m, useMotionValue, useReducedMotion } from "framer-motion";
 import { useEffect, useId, useRef } from "react";
 import type { PaymentMethod } from "../api/types";
+import type { CardLook } from "../lib/cardStyle";
 import { cardLook } from "../lib/cardStyle";
 import { CardArt } from "./CardArt";
 import { GrainPattern } from "./ui/wallet-balance";
@@ -25,6 +29,12 @@ interface Props {
   tick: number;
   /** Signed in: tuck the cards in and zoom away. */
   done?: boolean;
+  /** Wrong password: stamp the front card. */
+  declined?: boolean;
+  /** Bumped to shake the wallet. */
+  shake?: number;
+  /** Show password is on: the front card shows its back. */
+  flipped?: boolean;
 }
 
 // Seeded looks only (the same presets the demo data uses).
@@ -60,7 +70,7 @@ const STITCH = `M29 ${LIP + 14}C29 ${LIP + 10} 32 ${LIP + 7} 37 ${LIP + 7}H243C2
 
 const SPRING = { type: "spring", stiffness: 420, damping: 22, mass: 0.7 } as const;
 
-export function LoginWallet({ mood, tick, done = false }: Props) {
+export function LoginWallet({ mood, tick, done = false, declined = false, shake = 0, flipped = false }: Props) {
   const uid = useId().replace(/:/g, "");
   const reduce = !!useReducedMotion();
   const n = LOGIN_CARDS.length;
@@ -92,6 +102,14 @@ export function LoginWallet({ mood, tick, done = false }: Props) {
   // Where each card sits: fanned out, a little lower while you type a password, tucked in when done.
   const shift = done ? 56 : mood === "password" ? 14 : mood === "email" ? -4 : 0;
 
+  // Wrong password: a quick head-shake, side to side.
+  const shakeX = useMotionValue(0);
+  useEffect(() => {
+    if (!shake || reduce) return;
+    const a = animate(shakeX, [0, -12, 10, -8, 6, -3, 0], { duration: 0.5, ease: "easeOut" });
+    return () => a.stop();
+  }, [shake, reduce, shakeX]);
+
   // The pouch squashes as the cards land in it.
   const pouch = useMotionValue(1);
   useEffect(() => {
@@ -104,7 +122,7 @@ export function LoginWallet({ mood, tick, done = false }: Props) {
     <m.div
       aria-hidden
       className="relative mx-auto select-none"
-      style={{ width: STAGE_W, height: STAGE_H }}
+      style={{ width: STAGE_W, height: STAGE_H, x: shakeX }}
       initial={false}
       // Done: glide down toward where Home's wallet sits, growing a little, and fade as Home appears.
       animate={done && !reduce ? { scale: 1.12, y: 250, opacity: 0 } : { scale: 1, y: 0, opacity: 1 }}
@@ -160,7 +178,11 @@ export function LoginWallet({ mood, tick, done = false }: Props) {
           className="absolute will-change-transform"
           style={{ left: CARD_LEFT, top: 0, width: CARD_W, zIndex: i + 1 }}
           initial={reduce ? false : { y: cardTop(i) + 80, scale: 0.94 }}
-          animate={{ y: cardTop(i) + shift + (done ? i * -6 : 0), scale: done ? 0.94 : 1 }}
+          animate={{
+            // The front card rises to show its back while the password is shown.
+            y: cardTop(i) + shift + (done ? i * -6 : 0) + (flipped && i === n - 1 && !done ? -54 : 0),
+            scale: done ? 0.94 : 1,
+          }}
           transition={
             reduce
               ? { duration: 0 }
@@ -168,7 +190,7 @@ export function LoginWallet({ mood, tick, done = false }: Props) {
           }
         >
           <m.div style={{ y: nudgeY[i], rotate: nudgeR[i], transformOrigin: "50% 100%" }} transition={SPRING}>
-            <CardArt look={look} />
+            {i === n - 1 ? <FrontCard look={look} declined={declined} flipped={flipped} reduce={reduce} /> : <CardArt look={look} />}
           </m.div>
         </m.div>
       ))}
@@ -230,5 +252,89 @@ export function LoginWallet({ mood, tick, done = false }: Props) {
         </g>
       </m.svg>
     </m.div>
+  );
+}
+
+/** The front card: flips to its back, and takes the "Declined" stamp. */
+function FrontCard({ look, declined, flipped, reduce }: { look: CardLook; declined: boolean; flipped: boolean; reduce: boolean }) {
+  return (
+    <div style={{ perspective: 900 }}>
+      <m.div
+        className="relative"
+        style={{ transformStyle: "preserve-3d" }}
+        initial={false}
+        animate={{ rotateY: flipped ? 180 : 0 }}
+        transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 260, damping: 24 }}
+      >
+        <div style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}>
+          <CardArt look={look} />
+          {declined && <Stamp reduce={reduce} />}
+        </div>
+        <div
+          className="absolute inset-0"
+          style={{ transform: "rotateY(180deg)", backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}
+        >
+          <CardBack look={look} />
+        </div>
+      </m.div>
+    </div>
+  );
+}
+
+/** A red rubber stamp that thumps onto the card. */
+function Stamp({ reduce }: { reduce: boolean }) {
+  return (
+    <m.span
+      className="absolute top-[6px] right-[8px] rounded-[5px] px-[6px] py-[1px] text-[12px] font-extrabold tracking-[0.14em] uppercase"
+      style={{
+        color: "#c0262d",
+        border: "2px solid #c0262d",
+        boxShadow: "inset 0 0 0 1.5px rgba(255,255,255,0.35), inset 0 0 0 3px #c0262d33",
+        background: "rgba(255,255,255,0.28)",
+        rotate: -9,
+      }}
+      initial={reduce ? false : { scale: 2.2, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      transition={{ type: "spring", stiffness: 520, damping: 18, mass: 0.6 }}
+    >
+      Declined
+    </m.span>
+  );
+}
+
+/** The back of a card: magnetic strip, signature panel with the CVV, fine print. */
+function CardBack({ look }: { look: CardLook }) {
+  return (
+    <div className="w-full" style={{ containerType: "inline-size" }}>
+      <div
+        className="relative w-full overflow-hidden"
+        style={{
+          aspectRatio: "1.586",
+          borderRadius: "5cqw",
+          background: `linear-gradient(180deg, rgba(255,255,255,0.28), rgba(255,255,255,0) 45%), ${look.bg}`,
+          boxShadow: "inset 0 1px 0 rgba(255,255,255,0.65), 0 2px 6px rgba(0,0,0,0.12)",
+        }}
+      >
+        <div className="absolute inset-x-0" style={{ top: "9%", height: "19%", background: "linear-gradient(180deg,#2b2b2b,#111 60%,#262626)" }} />
+        <div className="absolute flex items-center" style={{ left: "7cqw", right: "7cqw", top: "36%", height: "14%", gap: "3cqw" }}>
+          <div
+            className="h-full flex-1"
+            style={{
+              borderRadius: "1cqw",
+              background: "repeating-linear-gradient(-45deg,#fafaf7 0 3px,#ecebe6 3px 6px)",
+            }}
+          />
+          <span
+            className="grid h-full place-items-center font-semibold italic tabular-nums"
+            style={{ fontSize: "4.4cqw", padding: "0 2.4cqw", borderRadius: "1cqw", background: "#fff", color: "#333" }}
+          >
+            •••
+          </span>
+        </div>
+        <span className="absolute font-semibold" style={{ left: "7cqw", top: "53%", fontSize: "3.8cqw", color: look.sub }}>
+          CVV stays secret. So does your password.
+        </span>
+      </div>
+    </div>
   );
 }

@@ -8,6 +8,9 @@
 // - the wallet comes alive (components/LoginWallet.tsx): pastel cards peek out
 //   of the green pouch and react as you type; on success they tuck in and the
 //   wallet zooms away before Home appears
+// - playful feedback: a wrong password shakes the wallet and stamps the front
+//   card "Declined"; show password flips that card to its back; signing in
+//   sets off a little burst of confetti and coins (lib/confetti.ts)
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useReducedMotion } from "framer-motion";
 import { ApiError } from "../api/client";
@@ -17,6 +20,7 @@ import { CheckIcon, EyeIcon, EyeOffIcon } from "../components/Icons";
 import { justSignedOut } from "../data/signOut";
 import { MadeBy } from "../components/MadeBy";
 import { useLogin } from "../data/queries";
+import { burst } from "../lib/confetti";
 import { formatCountdown, loadLastEmail, loadLock, lockUntil, saveLastEmail, saveLock } from "../lib/loginLock";
 
 export function Login() {
@@ -34,6 +38,9 @@ export function Login() {
   const [mood, setMood] = useState<WalletMood>("idle"); // which field has focus
   const [tick, setTick] = useState(0); // keystrokes, for the wallet
   const [done, setDone] = useState(false); // signed in, playing the exit
+  const [declined, setDeclined] = useState(false); // wrong password: stamp the front card
+  const [walletShake, setWalletShake] = useState(0);
+  const walletRef = useRef<HTMLDivElement>(null);
 
   // Tick once a second while locked out; clear the lock when it runs out.
   useEffect(() => {
@@ -72,6 +79,8 @@ export function Login() {
           // Let the cards tuck in and the wallet zoom away, then show Home.
           if (reduce) return login.enter(me);
           setDone(true);
+          const r = walletRef.current?.getBoundingClientRect();
+          if (r) burst(r.left + r.width / 2, r.top + r.height * 0.45);
           setTimeout(() => login.enter(me), 880);
         },
         onError: (err) => {
@@ -86,7 +95,11 @@ export function Login() {
           if (err instanceof ApiError && err.status === 401) {
             setPassword("");
             passwordRef.current?.focus();
-            return fail("That email and password don't match. Try again.");
+            // The wallet shakes its head instead of the form, and the card is declined.
+            setDeclined(true);
+            setWalletShake((k) => k + 1);
+            setError("That email and password don't match. Try again.");
+            return;
           }
           fail("Couldn't reach Cadence. Check your connection and try again.");
         },
@@ -102,7 +115,9 @@ export function Login() {
       <div />
       <div className="flex w-full max-w-[340px] flex-col gap-7">
         <div className="flex flex-col items-center gap-[18px] text-center">
-          <LoginWallet mood={mood} tick={tick} done={done} />
+          <div ref={walletRef}>
+            <LoginWallet mood={mood} tick={tick} done={done} declined={declined} shake={walletShake} flipped={showPw} />
+          </div>
           <div className={fadeOut} style={{ opacity: done ? 0 : 1 }}>
           <div className="flex flex-col gap-1.5" style={{ animation: "fadeIn .5s ease .12s both" }}>
             <h1 className="m-0 text-[28px] font-bold tracking-[-0.035em]">Sign in to {APP_NAME}</h1>
@@ -134,6 +149,7 @@ export function Login() {
               onChange={(e) => {
                 setEmail(e.target.value);
                 setError("");
+                setDeclined(false);
                 setTick((t) => t + 1);
               }}
               onFocus={() => setMood("email")}
@@ -153,6 +169,7 @@ export function Login() {
                 onChange={(e) => {
                   setPassword(e.target.value);
                   setError("");
+                  setDeclined(false);
                   setTick((t) => t + 1);
                 }}
                 onFocus={() => setMood("password")}
