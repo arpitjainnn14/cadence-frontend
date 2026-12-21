@@ -214,7 +214,7 @@ export function IouSheet({ editing, preset }: Props) {
         </button>
       )}
 
-      <PaymentPicker value={paymentId} onChange={setPaymentId} emptyHint="Card or UPI it was paid with (optional)" />
+      <PaymentPicker value={paymentId} onChange={setPaymentId} emptyHint="Optional: card or UPI" />
 
       {showGoesTo && (
         <label className="flex flex-col gap-2">

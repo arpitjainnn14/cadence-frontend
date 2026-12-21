@@ -72,19 +72,21 @@ function PersonRow({ person: p, divider }: { person: IouPerson; divider: boolean
       {divider && <div className="absolute top-0 right-0 left-[72px] h-px bg-hair" />}
       <PersonAvatar name={p.name} />
       <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
-        <span className="truncate text-base font-medium tracking-[-0.01em]">{p.name}</span>
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-base font-medium tracking-[-0.01em]">{p.name}</span>
+          {p.next_due_on && (
+            <span
+              className={`flex-none rounded-full px-[7px] py-0.5 text-[11px] font-medium whitespace-nowrap ${
+                due === "later" ? "bg-s3 text-fg2" : "bg-warnbg text-warn"
+              }`}
+            >
+              {due === "overdue" ? "overdue · " : "due "}
+              {shortDate(p.next_due_on)}
+            </span>
+          )}
+        </div>
         <span className={`truncate text-[13.5px] ${balanceTone(p)}`}>{balanceLine(p)}</span>
       </div>
-      {p.next_due_on && (
-        <span
-          className={`flex-none rounded-full px-2 py-[3px] text-[11.5px] font-medium whitespace-nowrap ${
-            due === "later" ? "bg-s3 text-fg2" : "bg-warnbg text-warn"
-          }`}
-        >
-          {due === "overdue" ? "overdue · " : "due "}
-          {shortDate(p.next_due_on)}
-        </span>
-      )}
       <ChevronRight size={16} className="flex-none text-fg3" />
     </Link>
   );
