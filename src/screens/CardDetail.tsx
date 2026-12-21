@@ -65,10 +65,11 @@ export function CardDetail() {
     if (!confirming) return setConfirming(true);
     const name = labels.get(pm.id) ?? pm.display_name;
     removeCard.mutate(pm.id, {
-      // Leave this screen before the list refreshes, so a removed method never renders as "not found".
+      // Leave this screen first, then refresh (unawaited), so a removed method never renders as "not found".
       onSuccess: (res) => {
         navigate("/cards");
         toast(removedToast(name, res.unlinked_subscriptions));
+        void removeCard.refresh();
       },
       onError: () => toast("Couldn't remove it. Try again."),
     });

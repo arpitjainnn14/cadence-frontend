@@ -109,9 +109,15 @@ export function useAddCard() {
   return useMutation({ mutationFn: (form: FormData) => api.addPaymentMethod(form), onSuccess: refresh });
 }
 
+/**
+ * No hook-level onSuccess: React Query awaits that before the caller's own
+ * onSuccess, so refreshing here would show "not available" on the removed
+ * card's screen first. The caller navigates away, then calls `refresh()`.
+ */
 export function useRemoveCard() {
   const refresh = useRefreshAll();
-  return useMutation({ mutationFn: (id: string) => api.removePaymentMethod(id), onSuccess: refresh });
+  const mutation = useMutation({ mutationFn: (id: string) => api.removePaymentMethod(id) });
+  return Object.assign(mutation, { refresh });
 }
 
 export function useUpdateCard() {
