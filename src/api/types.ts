@@ -6,7 +6,7 @@
 export type Currency = "INR" | "USD";
 export type BillingCycle = "monthly" | "quarterly" | "half_yearly" | "yearly";
 export type Status = "active" | "paused" | "cancelled";
-export type PaymentType = "credit_card" | "upi" | "other";
+export type PaymentType = "credit_card" | "upi" | "other" | "gift_card";
 export type Network = "visa" | "mastercard" | "rupay" | null;
 
 /** The backend's fixed list, in its order (change set 7 added nine). */

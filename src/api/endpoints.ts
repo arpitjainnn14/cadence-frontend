@@ -27,8 +27,10 @@ export const api = {
     apiFetch<PaymentMethod[]>(`/api/payment-methods?include_inactive=${includeInactive}`),
   addPaymentMethod: (form: FormData) =>
     apiFetch<PaymentMethod>("/api/payment-methods", { method: "POST", form }),
-  updatePaymentMethod: (id: string, patch: Partial<Pick<PaymentMethod, "bank" | "name" | "network" | "is_active" | "color">>) =>
+  updatePaymentMethod: (id: string, patch: Partial<Pick<PaymentMethod, "bank" | "name" | "network" | "color">>) =>
     apiFetch<PaymentMethod>(`/api/payment-methods/${id}`, { method: "PATCH", json: patch }),
+  removePaymentMethod: (id: string) =>
+    apiFetch<{ unlinked_subscriptions: string[] }>(`/api/payment-methods/${id}`, { method: "DELETE" }),
 
   // Merchants
   resolveMerchant: (name: string, signal?: AbortSignal) =>

@@ -109,6 +109,11 @@ export function useAddCard() {
   return useMutation({ mutationFn: (form: FormData) => api.addPaymentMethod(form), onSuccess: refresh });
 }
 
+export function useRemoveCard() {
+  const refresh = useRefreshAll();
+  return useMutation({ mutationFn: (id: string) => api.removePaymentMethod(id), onSuccess: refresh });
+}
+
 export function useUpdateCard() {
   const refresh = useRefreshAll();
   return useMutation({

@@ -1,12 +1,10 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { api } from "../api/endpoints";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { CardArt } from "../components/CardArt";
 import { ChevronLeft } from "../components/Icons";
 import { Loading, SectionTitle } from "../components/ScreenHeader";
 import { RowGroup, SubRow } from "../components/SubRow";
 import { subscriptionRow } from "../components/rowProps";
-import { usePaymentLabels, usePaymentMethods, useSubscriptions, useUpdateCard } from "../data/queries";
+import { usePaymentLabels, usePaymentMethods, useSubscriptions } from "../data/queries";
 import { cardLook } from "../lib/cardStyle";
 import { toNum } from "../lib/format";
 import { monthlyTotals, scaleDual } from "../lib/money";
@@ -17,13 +15,10 @@ const STATUS_ORDER = { active: 0, paused: 1, cancelled: 2 } as const;
 
 export function CardDetail() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const pms = usePaymentMethods();
   const labels = usePaymentLabels();
   const subs = useSubscriptions();
-  const update = useUpdateCard();
-  const { openSubscription, toast } = useUi();
-  const queryClient = useQueryClient();
+  const { openSubscription } = useUi();
 
   const back = (
     <Link
@@ -56,22 +51,6 @@ export function CardDetail() {
     );
   const monthly = monthlyTotals(rows);
   const activeCount = rows.filter((s) => s.status === "active").length;
-
-  function deactivate() {
-    update.mutate(
-      { id: pm!.id, patch: { is_active: false } },
-      {
-        onSuccess: () => {
-          navigate("/cards");
-          // We've left this screen by the time Undo is tapped, so call the API directly.
-          toast(`${pm!.display_name} hidden`, () => {
-            api.updatePaymentMethod(pm!.id, { is_active: true }).then(() => queryClient.invalidateQueries());
-          });
-        },
-        onError: (err) => toast(err.message),
-      },
-    );
-  }
 
   return (
     <div className="flex animate-screen-in flex-col gap-[22px]">
@@ -120,17 +99,6 @@ export function CardDetail() {
               Nothing is billed to this one yet.
             </div>
           )}
-          {/* Not in the mockup: quiet extras below the list so the top matches the design. */}
-          <div className="flex justify-center gap-5 pt-3">
-            <button
-              type="button"
-              onClick={deactivate}
-              disabled={update.isPending}
-              className="border-none bg-transparent p-0 text-[13px] text-fg3 hover:text-fg2"
-            >
-              Hide this {pm.type === "upi" ? "app" : "card"}
-            </button>
-          </div>
         </div>
       </div>
     </div>

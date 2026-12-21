@@ -50,6 +50,7 @@ export const db = {
     pm("upi", null, "Paytm", null),
     pm("upi", null, "CRED UPI", null),
     pm("upi", null, "slice UPI", null),
+    pm("gift_card", null, "Apple Gift Card", null),
   ],
   // Stored like the backend: `anchor` is the billing anchor set from
   // next_billing_date (renewals are derived from it); computed fields are
@@ -109,7 +110,7 @@ db.subscriptions = [
   seed("Spotify", "119.00", "INR", "monthly", 5, "GPay", "Music"),
   seed("YouTube Premium", "149.00", "INR", "monthly", 14, "HDFC Bank MoneyBack+", "Streaming"),
   seed("Amazon Prime", "1499.00", "INR", "yearly", 118, "Amazon Pay ICICI", "Shopping"),
-  seed("Apple iCloud+", "75.00", "INR", "monthly", 8, "SBI Card Cashback", "Cloud storage", "active", "50 GB"),
+  seed("Apple iCloud+", "75.00", "INR", "monthly", 8, "Apple Gift Card", "Cloud storage", "active", "50 GB"),
   seed("ChatGPT Plus", "20.00", "USD", "monthly", 1, "Axis Scapia", "Software/AI", "active", "", "mastercard"),
   seed("cult.fit", "1299.00", "INR", "monthly", 17, "IDFC FIRST Millennia", "Fitness", "active", "cultpass"),
   seed("Swiggy One", "899.00", "INR", "quarterly", 29, "Axis Scapia", "Food delivery", "active", "", "rupay"),
@@ -135,6 +136,21 @@ export function withComputed(s: (typeof db.subscriptions)[number]): Subscription
     amount_inr: isInr ? Number(s.amount).toFixed(2) : null,
     yearly_inr: isInr ? yearly.toFixed(2) : null,
   };
+}
+
+/** Removes a payment method; its subscriptions keep existing with no method. Returns their sorted names, or null if not found. */
+export function removePaymentMethod(d: Pick<typeof db, "paymentMethods" | "subscriptions">, id: string): string[] | null {
+  const i = d.paymentMethods.findIndex((p) => p.id === id);
+  if (i < 0) return null;
+  const names: string[] = [];
+  for (const s of d.subscriptions) {
+    if (s.payment_method_id === id) {
+      s.payment_method_id = null;
+      names.push(s.merchant_name);
+    }
+  }
+  d.paymentMethods.splice(i, 1);
+  return names.sort();
 }
 
 export const allSubs = () => db.subscriptions.map(withComputed);

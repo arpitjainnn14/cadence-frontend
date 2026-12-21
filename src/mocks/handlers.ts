@@ -8,7 +8,7 @@ import { delay, http, HttpResponse } from "msw";
 import { CATEGORIES, type Category, type Insights, type Subscription, type SubscriptionIn, type Summary } from "../api/types";
 import { readCookie } from "../api/client";
 import { daysUntil, toIso, today } from "../lib/format";
-import { allSubs, db, displayName, uuid, withComputed, type StoredSub } from "./db";
+import { allSubs, db, displayName, removePaymentMethod, uuid, withComputed, type StoredSub } from "./db";
 import { BRANDS } from "../lib/brands";
 
 const ACCESS_MS = 15 * 60 * 1000;
@@ -151,6 +151,13 @@ export const handlers = [
     Object.assign(item, await request.json());
     item.display_name = displayName(item.bank, item.name);
     return HttpResponse.json(item);
+  }),
+  http.delete("/api/payment-methods/:id", ({ request, params }) => {
+    const g = guard(request);
+    if (g) return g;
+    const names = removePaymentMethod(db, params.id as string);
+    if (!names) return err(404, "Not found");
+    return HttpResponse.json({ unlinked_subscriptions: names });
   }),
 
   // ---------- merchants ----------
