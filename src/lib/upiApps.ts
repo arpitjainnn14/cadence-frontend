@@ -35,3 +35,9 @@ export function upiPresets(existing: PaymentMethod[]): (UpiApp & { added: boolea
   const have = new Set(existing.filter((p) => p.type === "upi").map((p) => p.name.trim().toLowerCase()));
   return UPI_APPS.map((a) => ({ ...a, added: have.has(a.name.toLowerCase()) }));
 }
+
+/** True when a UPI method with this name (ignoring case and spaces) is already added. */
+export function hasUpiApp(name: string, existing: PaymentMethod[]): boolean {
+  const n = name.trim().toLowerCase();
+  return existing.some((p) => p.type === "upi" && p.name.trim().toLowerCase() === n);
+}

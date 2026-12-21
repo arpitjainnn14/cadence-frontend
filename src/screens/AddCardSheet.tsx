@@ -13,7 +13,7 @@ import {
   pastelOf,
   type CardLook,
 } from "../lib/cardStyle";
-import { UPI_APPS, upiPresets } from "../lib/upiApps";
+import { UPI_APPS, hasUpiApp, upiPresets } from "../lib/upiApps";
 import { useUi } from "../ui/UiContext";
 import { UpiPicker } from "./UpiPicker";
 
@@ -73,6 +73,7 @@ export function AddCardSheet({ tab: initial = "card" }: { tab?: Tab }) {
     }
     if (tab === "upi") {
       if (!upiName) return setShowErrors(true);
+      if (hasUpiApp(upiName, pms.data ?? [])) return setError(`${upiName} is already added`);
       const app = UPI_APPS.find((a) => a.name === upiName);
       form.append("type", "upi");
       form.append("name", upiName);

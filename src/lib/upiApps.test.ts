@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PaymentMethod } from "../api/types";
-import { UPI_APPS, upiLogoUrl, upiPresets } from "./upiApps";
+import { UPI_APPS, hasUpiApp, upiLogoUrl, upiPresets } from "./upiApps";
 
 const pm = (type: PaymentMethod["type"], name: string): PaymentMethod => ({
   id: name,
@@ -34,5 +34,14 @@ describe("upiPresets", () => {
   it("ignores non-UPI methods with the same name", () => {
     const p = upiPresets([pm("credit_card", "Paytm")]);
     expect(p.find((a) => a.name === "Paytm")?.added).toBe(false);
+  });
+});
+
+describe("hasUpiApp", () => {
+  const upi = { type: "upi", name: "Mobikwik" } as PaymentMethod;
+  it("matches an added UPI app ignoring case and spaces", () => {
+    expect(hasUpiApp("  mobikwik ", [upi])).toBe(true);
+    expect(hasUpiApp("Fi", [upi])).toBe(false);
+    expect(hasUpiApp("Mobikwik", [{ ...upi, type: "credit_card" } as PaymentMethod])).toBe(false);
   });
 });

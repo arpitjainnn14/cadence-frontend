@@ -39,7 +39,7 @@ export function UpiPicker({ apps, selected, custom, onSelect, onCustom }: Props)
             >
               <MerchantLogo name={a.name} logoUrl={upiLogoUrl(a)} size={40} radius={13} />
               <span className="text-[13px] leading-tight font-semibold">{a.name}</span>
-              <span className="text-[10.5px] leading-tight opacity-75">{a.tagline}</span>
+              <span className="text-[10.5px] leading-tight opacity-75">{a.added ? "added" : a.tagline}</span>
               {(a.added || on) && (
                 <span
                   aria-hidden
