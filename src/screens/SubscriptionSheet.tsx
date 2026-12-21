@@ -253,10 +253,9 @@ export function SubscriptionSheet({ editing, preset }: Props) {
           </div>
           <CurrencySwitch value={f.currency} onChange={(currency) => set({ currency })} />
         </div>
-        <span className="min-h-4 text-[13px] text-fg3">
-          {amount > 0 &&
-            `${fmt(monthlyCost * 12)} a year · ${fmt(monthlyCost)} a month`}
-        </span>
+        {amount > 0 && (
+          <span className="text-[13px] text-fg3">{`${fmt(monthlyCost * 12)} a year · ${fmt(monthlyCost)} a month`}</span>
+        )}
       </div>
 
       {/* Billing cycle */}

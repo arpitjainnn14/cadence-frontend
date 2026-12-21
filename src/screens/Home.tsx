@@ -30,7 +30,7 @@ export function Home() {
   // something renews this week) opens Settings, where reminders, the dollar
   // rate and sign-out live; the half-circle switches light/dark.
   const dueSoon = !!summary.data?.upcoming.some((u) => u.days_until <= 7);
-  const roundBtn = "relative grid h-[38px] w-[38px] place-items-center rounded-[19px] border-none bg-s2 text-fg";
+  const roundBtn = "relative grid h-11 w-11 place-items-center rounded-[22px] border-none bg-s2 text-fg";
   const header = (
     <ScreenHeader
       eyebrow={
@@ -53,7 +53,7 @@ export function Home() {
             <Link to="/settings" aria-label="Renewal alerts" title="Renewal alerts" className={roundBtn}>
               <BellIcon size={18} />
               {dueSoon && (
-                <span className="absolute top-2 right-[9px] h-[7px] w-[7px] rounded-full bg-warn shadow-[0_0_0_2px_var(--color-s2)]" />
+                <span className="absolute top-2.5 right-3 h-[7px] w-[7px] rounded-full bg-warn shadow-[0_0_0_2px_var(--color-s2)]" />
               )}
             </Link>
             <button
@@ -185,7 +185,7 @@ export function Home() {
 
 function SeeAll() {
   return (
-    <Link to="/subscriptions" className="text-sm text-fg2 no-underline">
+    <Link to="/subscriptions" className="-my-3.5 -mr-2 inline-flex min-h-11 items-center pl-3 pr-2 text-sm text-fg2 no-underline">
       See all
     </Link>
   );

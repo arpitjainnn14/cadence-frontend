@@ -146,7 +146,7 @@ export function Subscriptions() {
           minWidth={230}
         />
         {hasFilters && (
-          <button type="button" onClick={() => (setCat(null), setPay(null), close())} className="h-[34px] border-none bg-transparent px-3 text-[13px] text-fg2">
+          <button type="button" onClick={() => (setCat(null), setPay(null), close())} className="h-10 border-none bg-transparent px-3 text-[13px] text-fg2">
             Clear
           </button>
         )}

@@ -31,7 +31,7 @@ export function Dropdown({ label, open, onToggle, active, items, align = "left",
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className={`flex h-[34px] items-center gap-[5px] rounded-[17px] border-none pr-2.5 pl-[13px] text-[13px] font-medium ${
+        className={`flex h-10 items-center gap-[5px] rounded-[20px] border-none pr-2.5 pl-[13px] text-[13px] font-medium ${
           active ? "bg-inv text-invfg" : "bg-s2 text-fg"
         }`}
       >

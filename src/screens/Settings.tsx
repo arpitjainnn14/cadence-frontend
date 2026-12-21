@@ -217,7 +217,7 @@ function BudgetSection() {
       </div>
       {error && <span className="text-[13px] text-warn">{error}</span>}
       {saved !== null && (
-        <button type="button" onClick={clear} disabled={update.isPending} className="self-start border-none bg-transparent p-0 text-[13px] text-fg2">
+        <button type="button" onClick={clear} disabled={update.isPending} className="-my-3.5 min-h-11 self-start border-none bg-transparent py-0 pr-3 text-[13px] text-fg2">
           Remove budget
         </button>
       )}
@@ -287,7 +287,7 @@ function PasswordSection() {
         <input
           type={type}
           autoComplete="new-password"
-          placeholder="New password (at least 8 characters)"
+          placeholder="New password (8+ characters)"
           aria-label="New password"
           value={next}
           onChange={(e) => (setNext(e.target.value), setError(""))}
@@ -308,7 +308,7 @@ function PasswordSection() {
           </span>
         )}
         <div className="flex items-center justify-between gap-3 pt-1">
-          <button type="button" onClick={() => setShow(!show)} className="border-none bg-transparent p-0 text-[13px] text-fg2">
+          <button type="button" onClick={() => setShow(!show)} className="-my-3 min-h-11 border-none bg-transparent py-0 pr-3 text-[13px] text-fg2">
             {show ? "Hide passwords" : "Show passwords"}
           </button>
           <button type="submit" disabled={change.isPending} className={`${pill} bg-inv text-invfg`}>
