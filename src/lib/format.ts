@@ -50,11 +50,14 @@ export function daysUntil(iso: string, from: Date = today()): number {
   return Math.round((parseDate(iso).getTime() - from.getTime()) / 86_400_000);
 }
 
-/** "2026-11-06" -> "6 Nov" (adds the year when it isn't this year). */
+/** "2026-11-06" -> "6 Nov". The year is added only when the date isn't this year
+ *  and isn't an upcoming date within the next ~11 months (those are unambiguous). */
 export function shortDate(iso: string, now: Date = today()): string {
   const d = parseDate(iso);
   const base = `${d.getDate()} ${MONTHS[d.getMonth()]}`;
-  return d.getFullYear() === now.getFullYear() ? base : `${base} ${d.getFullYear()}`;
+  if (d.getFullYear() === now.getFullYear()) return base;
+  const ahead = Math.round((d.getTime() - now.getTime()) / 86_400_000);
+  return ahead >= 0 && ahead < 330 ? base : `${base} ${d.getFullYear()}`;
 }
 
 /** 2 -> "in 2 days", 1 -> "tomorrow", 0 -> "today". */

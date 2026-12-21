@@ -24,7 +24,9 @@ describe("dates", () => {
   it("adds the year only when it differs", () => {
     const now = new Date(2026, 10, 5);
     expect(shortDate("2026-11-06", now)).toBe("6 Nov");
-    expect(shortDate("2027-03-02", now)).toBe("2 Mar 2027");
+    expect(shortDate("2027-03-02", now)).toBe("2 Mar"); // upcoming within ~11 months: no year
+    expect(shortDate("2027-12-20", now)).toBe("20 Dec 2027");
+    expect(shortDate("2025-12-20", now)).toBe("20 Dec 2025");
   });
 });
 

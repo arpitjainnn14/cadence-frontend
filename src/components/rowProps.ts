@@ -34,7 +34,9 @@ export function subscriptionRow(
     cycle: CYCLES[s.billing_cycle].short,
     // Yearly cost in the subscription's own currency (no ₹/$ conversion).
     right2: `${price(s.yearly_amount, s.currency)}/yr`,
-    thumb: thumbBg(pm),
+    // The swatch only repeats the card name when it's already the second line; drop it
+    // then so long card names get the room.
+    thumb: sub.includes(cardName) ? undefined : thumbBg(pm),
     thumbTitle: cardName,
     statusLabel: active ? undefined : s.status === "paused" ? "Paused" : "Cancelled",
     divider: opts.divider,

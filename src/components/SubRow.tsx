@@ -28,7 +28,7 @@ export function SubRow(r: SubRowProps) {
     <button
       type="button"
       onClick={r.onClick}
-      className="relative flex w-full items-center gap-3.5 border-none bg-transparent px-4 py-3 text-left text-fg transition-[background,transform] duration-150 hover:bg-s2 active:scale-[0.985] active:bg-s2"
+      className="relative flex w-full items-center gap-3 border-none bg-transparent px-4 py-3 text-left text-fg transition-[background,transform] duration-150 hover:bg-s2 active:scale-[0.985] active:bg-s2"
       style={{ transitionTimingFunction: "cubic-bezier(.3,1.5,.4,1)" }}
     >
       {r.divider && <div className="absolute top-0 right-0 left-[72px] h-px bg-hair" />}
