@@ -18,8 +18,8 @@ export function Toast() {
         width: "min(360px, calc(100% - 32px))",
       }}
     >
-      <div className="flex h-12 items-center gap-3.5 pr-2 pl-4">
-        <span className="flex-1 truncate text-sm">{toastState.text}</span>
+      <div className="flex min-h-12 items-center py-2 gap-3.5 pr-2 pl-4">
+        <span className="flex-1 text-sm leading-snug">{toastState.text}</span>
         {toastState.undo && (
           <button
             type="button"

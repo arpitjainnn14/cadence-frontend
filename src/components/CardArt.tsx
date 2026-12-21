@@ -73,8 +73,12 @@ function DrawnFace({ look, upi, badge }: { look: CardLook; upi: boolean; badge?:
           style={{ background: "radial-gradient(130% 90% at 0% 0%,rgba(255,255,255,0.18),rgba(255,255,255,0) 52%)" }}
         />
         {/* decorative rings */}
-        <div className="absolute rounded-full" style={ring(96, -44, -58, 0.38)} />
-        <div className="absolute rounded-full" style={ring(64, -26, -40, 0.28)} />
+        {look.logo !== "apple" && (
+          <>
+            <div className="absolute rounded-full" style={ring(96, -44, -58, 0.38)} />
+            <div className="absolute rounded-full" style={ring(64, -26, -40, 0.28)} />
+          </>
+        )}
 
         {/* top row: bank + product, badge */}
         <div
