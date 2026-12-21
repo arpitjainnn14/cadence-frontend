@@ -24,6 +24,8 @@
   --color-invfg: #0a0a0a;
   --color-warn: #f2a65a;
   --color-warnbg: rgba(242, 166, 90, 0.12);
+  --color-good: #6fcf97;
+  --color-goodbg: rgba(111, 207, 151, 0.13);
   --color-dock: rgba(24, 24, 26, 0.74);
   --color-glass: rgba(255, 255, 255, 0.13);
   --color-track-on: #6e6e72;
@@ -149,6 +151,8 @@
   --color-invfg: #ffffff;
   --color-warn: #b05e17;
   --color-warnbg: rgba(176, 94, 23, 0.09);
+  --color-good: #1d7a4a;
+  --color-goodbg: rgba(29, 122, 74, 0.1);
   --color-dock: rgba(255, 255, 255, 0.78);
   --color-glass: rgba(255, 255, 255, 0.96);
   --color-track-on: #0b0b0b;

@@ -1,15 +1,16 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { EmptyState } from "../components/EmptyState";
-import { BellIcon, ThemeIcon } from "../components/Icons";
+import { BellIcon, ChevronRight, ThemeIcon } from "../components/Icons";
 import { useTheme } from "../ui/theme";
 import { LoadError, Loading, ScreenHeader, SectionTitle } from "../components/ScreenHeader";
 import { RowGroup, SubRow } from "../components/SubRow";
 import { upcomingRow } from "../components/rowProps";
 import { HomeWallet } from "../components/HomeWallet";
 import { BudgetMeter } from "../components/BudgetMeter";
-import { usePaymentMethodMap, useSubscriptions, useSummary } from "../data/queries";
+import { useIouSummary, usePaymentMethodMap, useSubscriptions, useSummary } from "../data/queries";
 import { longToday, toNum } from "../lib/format";
+import { summaryLine } from "../lib/ious";
 import { dualText, usageOf } from "../lib/money";
 import { useUi } from "../ui/UiContext";
 import { useIsDesktop } from "../ui/useIsDesktop";
@@ -17,6 +18,7 @@ import { APP_NAME, AppTile } from "../brand";
 
 export function Home() {
   const summary = useSummary();
+  const ious = useIouSummary();
   const subs = useSubscriptions();
   const pms = usePaymentMethodMap();
   const { openSubscription } = useUi();
@@ -125,9 +127,21 @@ export function Home() {
       );
     });
 
+  const iouLine = ious.data ? summaryLine(ious.data) : null;
+
   return (
     <div className="flex animate-screen-in flex-col gap-7">
       {header}
+      {iouLine && (
+        // One line for money lent and borrowed; tapping opens the IOUs tab.
+        <Link
+          to="/ious"
+          className="-mt-2 flex min-h-11 items-center justify-between gap-3 rounded-[14px] bg-s1 px-4 py-2.5 text-[14px] font-medium text-fg no-underline shadow-lift transition-transform duration-150 active:scale-[0.985]"
+        >
+          <span className="min-w-0">{iouLine}</span>
+          <ChevronRight size={16} className="flex-none text-fg3" />
+        </Link>
+      )}
       <div className="grid items-start gap-x-10 gap-y-8" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 350px), 1fr))" }}>
         {/* Wallet with the totals, and the ₹ budget meter under it */}
         <div className="flex flex-col gap-4">

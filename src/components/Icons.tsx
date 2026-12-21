@@ -44,6 +44,13 @@ export const CardIcon = (p: P) => (
     <path d="M3 10h18" />
   </Svg>
 );
+/** Two arrows going opposite ways: money lent and borrowed (IOUs). */
+export const ArrowsIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 8.5h14.5M15 5l3.5 3.5L15 12" />
+    <path d="M20 15.5H5.5M9 12l-3.5 3.5L9 19" />
+  </Svg>
+);
 export const PlusIcon = (p: P) => (
   <Svg weight={2.2} {...p}>
     <path d="M12 5v14M5 12h14" />
