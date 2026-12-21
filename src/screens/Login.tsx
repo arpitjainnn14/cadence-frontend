@@ -21,6 +21,7 @@ import { justSignedOut } from "../data/signOut";
 import { MadeBy } from "../components/MadeBy";
 import { useLogin } from "../data/queries";
 import { burst } from "../lib/confetti";
+import { welcomeAfterLogin } from "../lib/welcome";
 import { formatCountdown, loadLastEmail, loadLock, lockUntil, saveLastEmail, saveLock } from "../lib/loginLock";
 
 export function Login() {
@@ -77,6 +78,7 @@ export function Login() {
           saveLastEmail(email.trim());
           setPassword("");
           // Let the cards tuck in and the wallet zoom away, then show Home.
+          welcomeAfterLogin(); // a "Good evening" moment once Home is up
           if (reduce) return login.enter(me);
           setDone(true);
           const r = walletRef.current?.getBoundingClientRect();
