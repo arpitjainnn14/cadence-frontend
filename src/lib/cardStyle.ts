@@ -23,6 +23,8 @@ export interface CardLook {
   italic?: boolean;
   /** Gift cards: the ribbon corner's CSS background (iridescent for Apple, else the ink). */
   ribbon?: string;
+  /** Gift cards: draw this brand mark (inline SVG) instead of the wordmark. */
+  logo?: "apple";
 }
 
 type Preset = Partial<Omit<CardLook, "bg" | "ink" | "sub">>;
@@ -119,7 +121,8 @@ export function cardLook(pm: PaymentMethod): CardLook {
       name: "Gift Card",
       network: null,
       ...pastel,
-      ribbon: apple ? "linear-gradient(135deg,#ff6ec4,#7873f5,#4adede)" : pastel.ink,
+      ribbon: apple ? "linear-gradient(90deg,#ff6ec4,#7873f5,#4adede)" : pastel.ink,
+      ...(apple ? { logo: "apple" as const } : {}),
     };
   }
   return {
@@ -157,4 +160,25 @@ export function paymentLabels(pms: PaymentMethod[]): Map<string, string> {
       return [p.id, dup ? `${p.display_name} · ${NETWORK_LABEL[p.network!]}` : p.display_name];
     }),
   );
+}
+
+/** Splits the methods into the Cards tab's three groups, keeping their order. */
+export function groupMethods(pms: PaymentMethod[]): { cards: PaymentMethod[]; upis: PaymentMethod[]; gifts: PaymentMethod[] } {
+  return {
+    cards: pms.filter((p) => p.type === "credit_card" || p.type === "other"),
+    upis: pms.filter((p) => p.type === "upi"),
+    gifts: pms.filter((p) => p.type === "gift_card"),
+  };
+}
+
+/** Toast after removing a method: names the subscriptions it left without a card. */
+export function removedToast(name: string, unlinked: string[]): string {
+  if (!unlinked.length) return `${name} removed`;
+  const who =
+    unlinked.length === 1
+      ? unlinked[0]
+      : unlinked.length === 2
+        ? `${unlinked[0]} and ${unlinked[1]}`
+        : `${unlinked[0]}, ${unlinked[1]} and ${unlinked.length - 2} more`;
+  return `${name} removed · ${who} now ${unlinked.length === 1 ? "has" : "have"} no card`;
 }

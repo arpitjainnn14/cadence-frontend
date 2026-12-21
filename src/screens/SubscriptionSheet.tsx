@@ -101,7 +101,7 @@ export function SubscriptionSheet({ editing, preset }: Props) {
   const [showErrors, setShowErrors] = useState(false);
   const [serverError, setServerError] = useState("");
   const [payOpen, setPayOpen] = useState(false);
-  const pms = (usePaymentMethods().data ?? []).filter((p) => p.is_active || p.id === f.paymentId);
+  const pms = usePaymentMethods().data ?? [];
   const save = useSaveSubscription();
   const del = useDeleteSubscription();
   const resolved = useMerchantLogo(f.name);
@@ -313,14 +313,19 @@ export function SubscriptionSheet({ editing, preset }: Props) {
                 {pm
                   ? pm.type === "upi"
                     ? "UPI AutoPay"
-                    : paidWithDetail(pm, labels.get(pm.id) ?? pm.display_name)
-                  : "Pick the card or UPI app it's billed to"}
+                    : pm.type === "gift_card"
+                      ? "Gift card"
+                      : paidWithDetail(pm, labels.get(pm.id) ?? pm.display_name)
+                  : "Pick the card, UPI app or gift card it's billed to"}
               </span>
             </div>
             <ChevronRight size={16} className="flex-none text-fg3" />
           </button>
         ) : (
           <div className="-mx-5 flex animate-fade-in snap-x snap-proximity gap-3 overflow-x-auto px-5 py-1.5">
+            {pms.length === 0 && (
+              <span className="py-3 text-[13px] text-fg2">No cards, UPI apps or gift cards yet. Add one from the Cards tab.</span>
+            )}
             {pms.map((p) => (
               <button
                 key={p.id}

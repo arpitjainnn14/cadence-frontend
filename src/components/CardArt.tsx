@@ -6,7 +6,7 @@
 // isn't used.
 import type { CSSProperties } from "react";
 import type { CardLook } from "../lib/cardStyle";
-import { Wordmark } from "./Wordmark";
+import { AppleLogo, Wordmark } from "./Wordmark";
 
 interface Props {
   look: CardLook;
@@ -25,7 +25,7 @@ export function CardArt({ look, badge, selected }: Props) {
           aspectRatio: "1.586",
           borderRadius: "5cqw",
           // Same sheen as the wallet cards: light from the top, fading by the middle.
-          background: `linear-gradient(180deg, rgba(255,255,255,0.28), rgba(255,255,255,0) 45%), ${look.bg}`,
+          background: look.logo === "apple" ? TITANIUM : `linear-gradient(180deg, rgba(255,255,255,0.28), rgba(255,255,255,0) 45%), ${look.bg}`,
           color: look.ink,
           boxShadow:
             "inset 0 1px 0 rgba(255,255,255,0.65), inset 0 0 0 1px rgba(0,0,0,0.04), 0 18px 36px -20px rgba(0,0,0,0.45), 0 2px 6px rgba(0,0,0,0.12)",
@@ -39,6 +39,9 @@ export function CardArt({ look, badge, selected }: Props) {
     </div>
   );
 }
+
+/** Apple Card's titanium white: a soft metallic gradient. */
+const TITANIUM = "linear-gradient(135deg,#fbfbfd,#e9e9ee 55%,#f6f6f8)";
 
 /** Spend pill in the top-right corner, in the card's own shade (like the wallet's amounts). */
 function Badge({ text, color }: { text: string; color: string }) {
@@ -78,15 +81,25 @@ function DrawnFace({ look, upi, badge }: { look: CardLook; upi: boolean; badge?:
           className="absolute flex items-start justify-between"
           style={{ top: "6.4cqw", left: "7cqw", right: "7cqw", gap: "3cqw" }}
         >
-          <div className="flex min-w-0 flex-col" style={{ gap: "1.6cqw" }}>
-            {/* As on the wallet cards: 21px on a 266px card ≈ 7.9cqw. */}
-            <Wordmark look={look} size="7.9cqw" />
-            {look.name && (
-              <span className="font-semibold whitespace-nowrap" style={{ fontSize: "3.8cqw", color: look.sub }}>
-                {look.name}
+          {look.logo === "apple" ? (
+            // Apple Card style: just the logo and a light "Gift Card" under it.
+            <div className="flex min-w-0 flex-col" style={{ gap: "2.2cqw" }}>
+              <AppleLogo size="11.4cqw" color="#000" />
+              <span className="whitespace-nowrap" style={{ fontSize: "3.8cqw", fontWeight: 300, color: look.sub, letterSpacing: "0.02em" }}>
+                Gift Card
               </span>
-            )}
-          </div>
+            </div>
+          ) : (
+            <div className="flex min-w-0 flex-col" style={{ gap: "1.6cqw" }}>
+              {/* As on the wallet cards: 21px on a 266px card ≈ 7.9cqw. */}
+              <Wordmark look={look} size="7.9cqw" />
+              {look.name && (
+                <span className="font-semibold whitespace-nowrap" style={{ fontSize: "3.8cqw", color: look.sub }}>
+                  {look.name}
+                </span>
+              )}
+            </div>
+          )}
           {badge && <Badge text={badge} color={look.sub} />}
         </div>
 
@@ -107,7 +120,14 @@ function DrawnFace({ look, upi, badge }: { look: CardLook; upi: boolean; badge?:
         )}
 
         {/* gift ribbon: a diagonal strip across the bottom-right corner, with a small bow dot */}
-        {look.kind === "gift" && (
+        {look.logo === "apple" && (
+          // Apple Card theme: a soft iridescent glow along the bottom edge.
+          <div
+            className="absolute"
+            style={{ left: "8cqw", right: "8cqw", bottom: "-2.5cqw", height: "5cqw", borderRadius: 99, background: look.ribbon, filter: "blur(2.6cqw)", opacity: 0.35 }}
+          />
+        )}
+        {look.kind === "gift" && !look.logo && (
           <>
             <div
               className="absolute"

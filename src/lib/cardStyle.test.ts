@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PaymentMethod } from "../api/types";
-import { cardLook, cardName, paymentLabels } from "./cardStyle";
+import { cardLook, cardName, groupMethods, paymentLabels, removedToast } from "./cardStyle";
 
 const pm = (id: string, display_name: string, network: PaymentMethod["network"]): PaymentMethod => ({
   id,
@@ -86,12 +86,39 @@ describe("cardLook gift card", () => {
       network: null,
       bg: "#f1f1f4",
       ink: "#111111",
+      logo: "apple",
     });
+  });
+
+  it("gives other gift cards no logo", () => {
+    expect(cardLook(gift("Amazon Gift Card")).logo).toBeUndefined();
   });
 
   it("mixes other gift cards from their colour", () => {
     const look = cardLook(gift("Amazon Gift Card", "#D98A1C"));
     expect(look).toMatchObject({ kind: "gift", bank: "Amazon", network: null });
     expect(look.bg).toContain("#D98A1C");
+  });
+});
+
+describe("groupMethods", () => {
+  const m = (id: string, type: PaymentMethod["type"]): PaymentMethod => ({ ...pm(id, id, null), type });
+  it("splits cards (credit + other), UPI apps and gift cards, keeping order", () => {
+    const g = groupMethods([m("a", "credit_card"), m("u1", "upi"), m("g1", "gift_card"), m("o", "other"), m("u2", "upi")]);
+    expect(g.cards.map((p) => p.id)).toEqual(["a", "o"]);
+    expect(g.upis.map((p) => p.id)).toEqual(["u1", "u2"]);
+    expect(g.gifts.map((p) => p.id)).toEqual(["g1"]);
+  });
+});
+
+describe("removedToast", () => {
+  it("names the subscriptions left without a card", () => {
+    expect(removedToast("HSBC Live+", [])).toBe("HSBC Live+ removed");
+    expect(removedToast("HSBC Live+", ["Netflix"])).toBe("HSBC Live+ removed · Netflix now has no card");
+    expect(removedToast("HSBC Live+", ["Netflix", "Spotify"])).toBe("HSBC Live+ removed · Netflix and Spotify now have no card");
+    expect(removedToast("HSBC Live+", ["Netflix", "Spotify", "iCloud"])).toBe(
+      "HSBC Live+ removed · Netflix, Spotify and 1 more now have no card",
+    );
+    expect(removedToast("X", ["a", "b", "c", "d"])).toBe("X removed · a, b and 2 more now have no card");
   });
 });

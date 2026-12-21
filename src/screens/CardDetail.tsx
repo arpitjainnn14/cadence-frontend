@@ -1,11 +1,12 @@
-import { Link, useParams } from "react-router";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
 import { CardArt } from "../components/CardArt";
 import { ChevronLeft } from "../components/Icons";
 import { Loading, SectionTitle } from "../components/ScreenHeader";
 import { RowGroup, SubRow } from "../components/SubRow";
 import { subscriptionRow } from "../components/rowProps";
-import { usePaymentLabels, usePaymentMethods, useSubscriptions } from "../data/queries";
-import { cardLook } from "../lib/cardStyle";
+import { usePaymentLabels, usePaymentMethods, useRemoveCard, useSubscriptions } from "../data/queries";
+import { cardLook, removedToast } from "../lib/cardStyle";
 import { toNum } from "../lib/format";
 import { monthlyTotals, scaleDual } from "../lib/money";
 import { DualAmount } from "../components/DualAmount";
@@ -18,7 +19,16 @@ export function CardDetail() {
   const pms = usePaymentMethods();
   const labels = usePaymentLabels();
   const subs = useSubscriptions();
-  const { openSubscription } = useUi();
+  const { openSubscription, toast } = useUi();
+  const navigate = useNavigate();
+  const removeCard = useRemoveCard();
+  const [confirming, setConfirming] = useState(false);
+  // The red "tap again" state lapses after 3 s.
+  useEffect(() => {
+    if (!confirming) return;
+    const t = setTimeout(() => setConfirming(false), 3000);
+    return () => clearTimeout(t);
+  }, [confirming]);
 
   const back = (
     <Link
@@ -50,6 +60,19 @@ export function CardDetail() {
         (a.currency !== b.currency ? (a.currency === "INR" ? -1 : 1) : toNum(b.yearly_amount) - toNum(a.yearly_amount)),
     );
   const monthly = monthlyTotals(rows);
+  const noun = pm.type === "upi" ? "app" : pm.type === "gift_card" ? "gift card" : "card";
+  const remove = () => {
+    if (!confirming) return setConfirming(true);
+    const name = labels.get(pm.id) ?? pm.display_name;
+    removeCard.mutate(pm.id, {
+      // Leave this screen before the list refreshes, so a removed method never renders as "not found".
+      onSuccess: (res) => {
+        navigate("/cards");
+        toast(removedToast(name, res.unlinked_subscriptions));
+      },
+      onError: () => toast("Couldn't remove it. Try again."),
+    });
+  };
   const activeCount = rows.filter((s) => s.status === "active").length;
 
   return (
@@ -99,6 +122,16 @@ export function CardDetail() {
               Nothing is billed to this one yet.
             </div>
           )}
+          <button
+            type="button"
+            onClick={remove}
+            disabled={removeCard.isPending}
+            className={`mt-3 h-11 self-start rounded-[22px] border-none px-5 text-sm font-medium transition-colors duration-200 ${
+              confirming ? "bg-[#d0453c] text-white" : "bg-s2 text-fg2"
+            }`}
+          >
+            {confirming ? "Tap again to remove" : `Remove this ${noun}`}
+          </button>
         </div>
       </div>
     </div>

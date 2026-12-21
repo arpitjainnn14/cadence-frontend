@@ -1,11 +1,11 @@
 import { useNavigate } from "react-router";
-import type { PaymentMethod } from "../api/types";
+import type { PaymentMethod, Subscription } from "../api/types";
 import { CardArt } from "../components/CardArt";
-import { Wordmark } from "../components/Wordmark";
+import { AppleLogo, Wordmark } from "../components/Wordmark";
 import { PlusIcon } from "../components/Icons";
 import { LoadError, Loading, ScreenHeader, SectionTitle } from "../components/ScreenHeader";
 import { usePaymentLabels, usePaymentMethods, useSubscriptions } from "../data/queries";
-import { cardLook, NETWORK_LABEL, type CardLook } from "../lib/cardStyle";
+import { cardLook, groupMethods, NETWORK_LABEL, type CardLook } from "../lib/cardStyle";
 import { dualText, usageOf } from "../lib/money";
 import { plural } from "../lib/format";
 import { useUi } from "../ui/UiContext";
@@ -21,13 +21,16 @@ export function Cards() {
   const desk = useIsDesktop();
   const [stackRef, stackWidth] = useWidth<HTMLDivElement>();
 
-  const cards = (pms.data ?? []).filter((p) => p.type !== "upi");
-  const upis = (pms.data ?? []).filter((p) => p.type === "upi");
+  const { cards, upis, gifts } = groupMethods(pms.data ?? []);
   const all = subs.data ?? [];
 
   const header = (
     <ScreenHeader
-      eyebrow={pms.data ? `${plural(cards.length, "card", "cards")} · ${plural(upis.length, "UPI app", "UPI apps")}` : " "}
+      eyebrow={pms.data ? [
+            plural(cards.length, "card", "cards"),
+            plural(upis.length, "UPI app", "UPI apps"),
+            ...(gifts.length ? [plural(gifts.length, "gift card", "gift cards")] : []),
+          ].join(" · ") : " "}
       title="Cards"
       right={
         <button
@@ -96,33 +99,54 @@ export function Cards() {
 
       <div className="flex flex-col gap-2.5">
         <SectionTitle>UPI AutoPay</SectionTitle>
-        <div className="grid gap-2.5" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))" }}>
-          {upis.map((p) => {
-            const look = cardLook(p);
-            const u = usageOf(p.id, all);
-            return (
-              // A small pastel tile in the same style as the cards: the app's
-              // wordmark in its brand colour, then what it pays for.
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => open(p)}
-                aria-label={p.display_name}
-                className="flex min-h-[74px] flex-col justify-between gap-2.5 rounded-2xl border-none px-3.5 py-3 text-left transition-transform duration-200 active:scale-[0.98]"
-                style={{
-                  background: `linear-gradient(180deg, rgba(255,255,255,0.28), rgba(255,255,255,0) 55%), ${look.bg}`,
-                  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.65), 0 1px 2px rgba(0,0,0,0.12)",
-                }}
-              >
-                <Wordmark look={look} size={20} />
-                <span className="text-xs font-semibold whitespace-nowrap tabular-nums" style={{ color: look.sub }}>
-                  {u.count ? `${dualText(u.monthly)}/mo · ${plural(u.count, "subscription", "subscriptions")}` : "Not used yet"}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        {upis.length === 0 ? (
+          <div className="rounded-[18px] border border-dashed border-hair2 px-4 py-6 text-center text-sm text-fg2">No UPI apps yet.</div>
+        ) : (
+          <TileGrid items={upis} all={all} open={open} />
+        )}
       </div>
+
+      {gifts.length > 0 && (
+        <div className="flex flex-col gap-2.5">
+          <SectionTitle>Gift cards</SectionTitle>
+          <TileGrid items={gifts} all={all} open={open} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Small pastel tiles for UPI apps and gift cards. */
+function TileGrid({ items, all, open }: { items: PaymentMethod[]; all: Subscription[]; open: (p: PaymentMethod) => void }) {
+  return (
+    <div className="grid gap-2.5" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))" }}>
+      {items.map((p) => {
+        const look = cardLook(p);
+        const u = usageOf(p.id, all);
+        return (
+          // A small pastel tile in the same style as the cards: the wordmark
+          // in its brand colour, then what it pays for.
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => open(p)}
+            aria-label={p.display_name}
+            className="flex min-h-[74px] flex-col justify-between gap-2.5 rounded-2xl border-none px-3.5 py-3 text-left transition-transform duration-200 active:scale-[0.98]"
+            style={{
+              background:
+                look.logo === "apple"
+                  ? "linear-gradient(135deg,#fbfbfd,#e9e9ee 55%,#f6f6f8)"
+                  : `linear-gradient(180deg, rgba(255,255,255,0.28), rgba(255,255,255,0) 55%), ${look.bg}`,
+              boxShadow: "inset 0 1px 0 rgba(255,255,255,0.65), 0 1px 2px rgba(0,0,0,0.12)",
+            }}
+          >
+            {look.logo === "apple" ? <AppleLogo size={20} /> : <Wordmark look={look} size={20} />}
+            <span className="text-xs font-semibold whitespace-nowrap tabular-nums" style={{ color: look.sub }}>
+              {u.count ? `${dualText(u.monthly)}/mo · ${plural(u.count, "subscription", "subscriptions")}` : "Not used yet"}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
