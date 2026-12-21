@@ -7,7 +7,7 @@ import { ChevronLeft } from "../components/Icons";
 import { PersonAvatar } from "../components/PersonAvatar";
 import { LoadError, Loading, SectionTitle } from "../components/ScreenHeader";
 import { RowGroup } from "../components/SubRow";
-import { useDeleteIouPerson, useIouPerson, usePaymentLabels, usePaymentMethodMap } from "../data/queries";
+import { useDeleteIouPerson, useIouPerson, usePaymentLabels, usePaymentMethodMap, usePots } from "../data/queries";
 import { thumbBg } from "../lib/cardStyle";
 import { plural, shortDate, toNum } from "../lib/format";
 import { balanceLine, dueState, iouAmount } from "../lib/ious";
@@ -128,6 +128,7 @@ function ItemRow({ item: it, person, divider }: { item: IouItem; person: IouPers
   const { openIou, openRepay } = useUi();
   const pms = usePaymentMethodMap();
   const labels = usePaymentLabels();
+  const potName = usePots().data?.find((p) => p.id === it.savings_pot_id)?.name;
   const pm = it.payment_method_id ? pms.get(it.payment_method_id) : undefined;
   const get = it.direction === "they_owe";
   const part = !it.settled && toNum(it.repaid) > 0;
@@ -160,7 +161,7 @@ function ItemRow({ item: it, person, divider }: { item: IouItem; person: IouPers
             </span>
           )}
         </div>
-        {it.destination && <span className="truncate text-[12.5px] text-fg2">→ {it.destination}</span>}
+        {(potName ?? it.destination) && <span className="truncate text-[12.5px] text-fg2">→ {potName ?? it.destination}</span>}
       </button>
       <div className="flex flex-none flex-col items-end justify-center gap-1.5 py-3 pr-4 pl-1">
         <span

@@ -9,6 +9,7 @@ import {
   useDeleteIouItem,
   useDeleteIouRepayment,
   useIouPeople,
+  usePots,
   useSaveIouItem,
 } from "../data/queries";
 import { shortDate, toIso, today, toNum } from "../lib/format";
@@ -23,6 +24,7 @@ interface Props {
 export function IouSheet({ editing, preset }: Props) {
   const { closeSheet, toast } = useUi();
   const people = useIouPeople().data ?? [];
+  const pots = usePots().data ?? [];
   const save = useSaveIouItem();
   const del = useDeleteIouItem();
   const delRepayment = useDeleteIouRepayment();
@@ -39,6 +41,9 @@ export function IouSheet({ editing, preset }: Props) {
   const [dueOn, setDueOn] = useState(editing?.due_on ?? "");
   const [paymentId, setPaymentId] = useState<string | null>(editing?.payment_method_id ?? null);
   const [destination, setDestination] = useState(editing?.destination ?? "");
+  // "Goes to": one of your pots, or something you type.
+  const [potId, setPotId] = useState<string | null>(editing?.savings_pot_id ?? null);
+  const [typing, setTyping] = useState(!editing?.savings_pot_id && !!editing?.destination);
   const [showErrors, setShowErrors] = useState(false);
   const [serverError, setServerError] = useState("");
   const [confirming, setConfirming] = useState(false);
@@ -55,6 +60,8 @@ export function IouSheet({ editing, preset }: Props) {
     ? []
     : people.filter((p) => p.name.toLowerCase() !== name.trim().toLowerCase() && p.name.toLowerCase().includes(name.trim().toLowerCase()));
   const showGoesTo = direction === "they_owe" || !!destination;
+  const linkPot = direction === "they_owe" && potId && pots.some((p) => p.id === potId) ? potId : null;
+  const pickPots = direction === "they_owe" && pots.length > 0;
 
   function onSave() {
     if (!nameOk || !titleOk || !amountOk) return setShowErrors(true);
@@ -65,7 +72,8 @@ export function IouSheet({ editing, preset }: Props) {
       happened_on: happenedOn,
       due_on: dueOn || null,
       payment_method_id: paymentId,
-      destination: showGoesTo ? destination.trim() || null : null,
+      destination: showGoesTo && !linkPot && (typing || !pickPots) ? destination.trim() || null : null,
+      savings_pot_id: linkPot,
     };
     const body: IouItemIn = { ...common, person_name: personName };
     save.mutate(
@@ -217,16 +225,53 @@ export function IouSheet({ editing, preset }: Props) {
       <PaymentPicker value={paymentId} onChange={setPaymentId} emptyHint="Optional: card or UPI" />
 
       {showGoesTo && (
-        <label className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2">
           <FieldLabel>Goes to (optional)</FieldLabel>
-          <input
-            value={destination}
-            onChange={(e) => setDestination(e.target.value)}
-            placeholder="e.g. Slice Atoms (emergency fund)"
-            maxLength={80}
-            className="field h-12! w-full text-[16px]!"
-          />
-        </label>
+          {pickPots && (
+            <div className="-mx-5 flex gap-2 overflow-x-auto px-5" role="radiogroup" aria-label="Goes to">
+              {pots.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={potId === p.id}
+                  onClick={() => (setPotId(potId === p.id ? null : p.id), setTyping(false))}
+                  className={`h-11 flex-none rounded-[22px] border-none px-4 text-[14px] font-medium whitespace-nowrap ${
+                    potId === p.id ? "bg-inv text-invfg" : "bg-s2 text-fg"
+                  }`}
+                >
+                  {p.name}
+                </button>
+              ))}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={typing}
+                onClick={() => (setTyping(!typing), setPotId(null))}
+                className={`h-11 flex-none rounded-[22px] border-none px-4 text-[14px] font-medium whitespace-nowrap ${
+                  typing ? "bg-inv text-invfg" : "bg-s2 text-fg"
+                }`}
+              >
+                Type something
+              </button>
+            </div>
+          )}
+          {linkPot && (
+            <span className="text-[13px] text-fg2">
+              Paid-back money can go back into {pots.find((p) => p.id === linkPot)?.name}.
+            </span>
+          )}
+          {(!pickPots || typing) && (
+            <input
+              value={destination}
+              onChange={(e) => setDestination(e.target.value)}
+              placeholder="e.g. Slice Atoms (emergency fund)"
+              maxLength={80}
+              aria-label="Goes to"
+              className="field h-12! w-full text-[16px]!"
+            />
+          )}
+        </div>
       )}
 
       {(serverError || (showErrors && (!nameOk || !titleOk || !amountOk))) && (

@@ -3,7 +3,8 @@ import { useState } from "react";
 import { ApiError } from "../api/client";
 import type { IouItem } from "../api/types";
 import { FieldLabel, PrimaryButton, Sheet } from "../components/Sheet";
-import { useAddIouRepayment } from "../data/queries";
+import { Switch } from "../components/Switch";
+import { useAddIouRepayment, usePots } from "../data/queries";
 import { toIso, today, toNum } from "../lib/format";
 import { iouAmount, repaymentLine } from "../lib/ious";
 import { useUi } from "../ui/UiContext";
@@ -11,6 +12,8 @@ import { useUi } from "../ui/UiContext";
 export function RepaySheet({ item, personName }: { item: IouItem; personName: string }) {
   const { closeSheet, toast } = useUi();
   const add = useAddIouRepayment();
+  const pot = usePots().data?.find((p) => p.id === item.savings_pot_id);
+  const [toPot, setToPot] = useState(true);
   const remaining = toNum(item.remaining);
   const get = item.direction === "they_owe";
   const [amount, setAmount] = useState(String(remaining));
@@ -26,11 +29,11 @@ export function RepaySheet({ item, personName }: { item: IouItem; personName: st
   function onSave() {
     if (!ok) return setShowErrors(true);
     add.mutate(
-      { itemId: item.id, body: { amount: n.toFixed(2), paid_on: paidOn, note: note.trim() || null } },
+      { itemId: item.id, body: { amount: n.toFixed(2), paid_on: paidOn, note: note.trim() || null, ...(pot && get ? { to_pot: toPot } : {}) } },
       {
         onSuccess: () => {
           closeSheet();
-          toast(repaymentLine(personName, item.direction, n));
+          toast(repaymentLine(personName, item.direction, n) + (pot && get && toPot ? ` · added to ${pot.name}` : ""));
         },
         onError: (err) => setServerError(err instanceof ApiError ? err.message : "Couldn't save. Try again."),
       },
@@ -95,6 +98,16 @@ export function RepaySheet({ item, personName }: { item: IouItem; personName: st
           className="field h-12! w-full text-[16px]!"
         />
       </label>
+
+      {pot && get && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-s2 py-1 pr-1.5 pl-4">
+          <div className="flex min-w-0 flex-col gap-0.5 py-2">
+            <span className="text-[15px] font-medium">Add to {pot.name}</span>
+            <span className="text-[12.5px] text-fg2">{toPot ? "It goes back into the pot too." : "Only recorded here."}</span>
+          </div>
+          <Switch on={toPot} onChange={setToPot} label={`Add to ${pot.name}`} />
+        </div>
+      )}
 
       {serverError && (
         <span role="alert" className="text-[13px] text-warn">
