@@ -4,9 +4,11 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { AddCardSheet } from "../screens/AddCardSheet";
+import { IouSheet } from "../screens/IouSheet";
+import { RepaySheet } from "../screens/RepaySheet";
 import { SubscriptionSheet } from "../screens/SubscriptionSheet";
 import { Toast } from "../components/Toast";
-import { CardIcon, GearIcon, HomeIcon, ListIcon, LogoutIcon, PieIcon, PlusIcon, ThemeIcon } from "../components/Icons";
+import { ArrowsIcon, CardIcon, GearIcon, HomeIcon, ListIcon, LogoutIcon, PieIcon, PlusIcon, ThemeIcon } from "../components/Icons";
 import { useLogout, useMe } from "../data/queries";
 import { useTheme } from "../ui/theme";
 import { useUi } from "../ui/UiContext";
@@ -18,6 +20,7 @@ const TABS = [
   { to: "/subscriptions", label: "Subscriptions", Icon: ListIcon },
   { to: "/insights", label: "Insights", Icon: PieIcon },
   { to: "/cards", label: "Cards", Icon: CardIcon },
+  { to: "/ious", label: "IOUs", Icon: ArrowsIcon },
 ] as const;
 
 function useTabIndex(): number {
@@ -25,7 +28,8 @@ function useTabIndex(): number {
   if (pathname.startsWith("/subscriptions")) return 1;
   if (pathname.startsWith("/insights")) return 2;
   if (pathname.startsWith("/cards")) return 3;
-  if (pathname.startsWith("/settings")) return 4;
+  if (pathname.startsWith("/ious")) return 4;
+  if (pathname.startsWith("/settings")) return 5;
   return 0;
 }
 
@@ -79,6 +83,8 @@ export function AppShell() {
         <SubscriptionSheet key={ui.sheet.editing?.id ?? "new"} editing={ui.sheet.editing} preset={ui.sheet.preset} />
       )}
       {ui.sheet?.kind === "card" && <AddCardSheet tab={ui.sheet.tab} />}
+      {ui.sheet?.kind === "iou" && <IouSheet key={ui.sheet.editing?.id ?? "new"} editing={ui.sheet.editing} preset={ui.sheet.preset} />}
+      {ui.sheet?.kind === "repay" && <RepaySheet key={ui.sheet.item.id} item={ui.sheet.item} personName={ui.sheet.personName} />}
       <Toast />
     </div>
   );
@@ -96,7 +102,7 @@ function Dock() {
       <nav
         aria-label="Main"
         // Liquid glass (index.css): frosted body, specular rim, depth.
-        className="liquid-glass pointer-events-auto relative h-[60px] max-w-[288px] flex-1 rounded-[30px] p-[5px]"
+        className="liquid-glass pointer-events-auto relative h-[60px] max-w-[320px] flex-1 rounded-[30px] p-[5px]"
       >
         <DockTabs index={ti} onPick={(i) => navigate(TABS[i].to)} />
       </nav>
@@ -189,7 +195,7 @@ function DockTabs({ index, onPick }: { index: number; onPick: (i: number) => voi
   return (
     <div
       ref={gridRef}
-      className="relative grid h-full grid-cols-4 select-none"
+      className="relative grid h-full grid-cols-5 select-none"
       // Horizontal slides belong to us, not to the browser's page panning.
       style={{ touchAction: "pan-y" }}
       onPointerDown={onPointerDown}

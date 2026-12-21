@@ -9,6 +9,8 @@ import { AppShell } from "./layout/AppShell";
 import { CardDetail } from "./screens/CardDetail";
 import { Cards } from "./screens/Cards";
 import { Home } from "./screens/Home";
+import { IouPerson } from "./screens/IouPerson";
+import { Ious } from "./screens/Ious";
 import { Login } from "./screens/Login";
 import { Settings } from "./screens/Settings";
 import { Subscriptions } from "./screens/Subscriptions";
@@ -63,6 +65,8 @@ function Screens({ me, pending }: { me: Me | null | undefined; pending: boolean 
             />
             <Route path="cards" element={<Cards />} />
             <Route path="cards/:id" element={<CardDetail />} />
+            <Route path="ious" element={<Ious />} />
+            <Route path="ious/:id" element={<IouPerson />} />
             <Route path="settings" element={<Settings />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

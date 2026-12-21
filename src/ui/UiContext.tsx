@@ -1,12 +1,21 @@
 // App-wide UI state that isn't server data: which sheet is open, and the toast.
 // Any screen can call `openSubscription()` / `openAddCard()` / `toast()`.
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
-import type { Subscription, SubscriptionIn } from "../api/types";
+import type { IouDirection, IouItem, Subscription, SubscriptionIn } from "../api/types";
 
 export type SheetState =
   | { kind: "subscription"; editing?: Subscription; preset?: Partial<SubscriptionIn> }
   | { kind: "card"; tab?: "card" | "upi" | "gift" }
+  | { kind: "iou"; editing?: IouItem; preset?: IouPreset }
+  | { kind: "repay"; item: IouItem; personName: string }
   | null;
+
+/** What the Add IOU sheet starts with (e.g. "Add here" on a person's screen). */
+export interface IouPreset {
+  personId?: string;
+  personName?: string;
+  direction?: IouDirection;
+}
 
 export interface ToastState {
   id: number;
@@ -24,6 +33,8 @@ interface Ui {
   setDrag: (y: number, dragging: boolean) => void;
   openSubscription: (editing?: Subscription, preset?: Partial<SubscriptionIn>) => void;
   openAddCard: (tab?: "card" | "upi" | "gift") => void;
+  openIou: (editing?: IouItem, preset?: IouPreset) => void;
+  openRepay: (item: IouItem, personName: string) => void;
   closeSheet: () => void;
   toastState: ToastState | null;
   toast: (text: string, undo?: () => void) => void;
@@ -73,6 +84,8 @@ export function UiProvider({ children }: { children: ReactNode }) {
       setDrag: (y, dragging) => setDragState({ y, dragging }),
       openSubscription: (editing, preset) => open({ kind: "subscription", editing, preset }),
       openAddCard: (tab) => open({ kind: "card", tab }),
+      openIou: (editing, preset) => open({ kind: "iou", editing, preset }),
+      openRepay: (item, personName) => open({ kind: "repay", item, personName }),
       closeSheet,
       toastState,
       toast,
