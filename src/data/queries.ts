@@ -3,7 +3,7 @@
 import { QueryCache, QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AuthError } from "../api/client";
 import { api } from "../api/endpoints";
-import type { PaymentMethod, Period, Subscription, SubscriptionIn } from "../api/types";
+import type { IouItemIn, IouItemPatch, IouRepaymentIn, PaymentMethod, Period, Subscription, SubscriptionIn } from "../api/types";
 import { paymentLabels } from "../lib/cardStyle";
 import { signOut } from "./signOut";
 
@@ -14,6 +14,9 @@ export const keys = {
   summary: ["summary"] as const,
   insights: (p: Period) => ["insights", p] as const,
   settings: ["settings"] as const,
+  iouPeople: ["ious", "people"] as const,
+  iouPerson: (id: string) => ["ious", "person", id] as const,
+  iouSummary: ["ious", "summary"] as const,
 };
 
 export function makeQueryClient() {
@@ -64,6 +67,11 @@ export const useInsights = (period: Period) =>
   useQuery({ queryKey: keys.insights(period), queryFn: () => api.insights(period) });
 export const useSettings = () => useQuery({ queryKey: keys.settings, queryFn: api.settings });
 
+export const useIouPeople = () => useQuery({ queryKey: keys.iouPeople, queryFn: api.iouPeople });
+export const useIouPerson = (id: string | undefined) =>
+  useQuery({ queryKey: keys.iouPerson(id ?? ""), queryFn: () => api.iouPerson(id!), enabled: !!id });
+export const useIouSummary = () => useQuery({ queryKey: keys.iouSummary, queryFn: api.iouSummary });
+
 /** Lookup helper: payment method by id. */
 export function usePaymentMethodMap(): Map<string, PaymentMethod> {
   const { data } = usePaymentMethods();
@@ -87,7 +95,46 @@ function useRefreshAll() {
       qc.invalidateQueries({ queryKey: keys.summary }),
       qc.invalidateQueries({ queryKey: ["insights"] }),
       qc.invalidateQueries({ queryKey: keys.paymentMethods }),
+      qc.invalidateQueries({ queryKey: ["ious"] }), // removing a card clears it from IOU items
     ]);
+}
+
+/** Every IOU view (people, a person, the Home summary) is derived from the same items, so refresh them together. */
+function useRefreshIous() {
+  const qc = useQueryClient();
+  return () => qc.invalidateQueries({ queryKey: ["ious"] });
+}
+
+export function useSaveIouItem() {
+  const refresh = useRefreshIous();
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: string; body: IouItemIn | IouItemPatch }) =>
+      id ? api.updateIouItem(id, body as IouItemPatch) : api.createIouItem(body as IouItemIn),
+    onSuccess: refresh,
+  });
+}
+
+export function useDeleteIouItem() {
+  const refresh = useRefreshIous();
+  return useMutation({ mutationFn: (id: string) => api.deleteIouItem(id), onSuccess: refresh });
+}
+
+export function useAddIouRepayment() {
+  const refresh = useRefreshIous();
+  return useMutation({
+    mutationFn: ({ itemId, body }: { itemId: string; body: IouRepaymentIn }) => api.addIouRepayment(itemId, body),
+    onSuccess: refresh,
+  });
+}
+
+export function useDeleteIouRepayment() {
+  const refresh = useRefreshIous();
+  return useMutation({ mutationFn: (id: string) => api.deleteIouRepayment(id), onSuccess: refresh });
+}
+
+export function useDeleteIouPerson() {
+  const refresh = useRefreshIous();
+  return useMutation({ mutationFn: (id: string) => api.deleteIouPerson(id), onSuccess: refresh });
 }
 
 export function useSaveSubscription() {

@@ -2,6 +2,13 @@
 import { apiFetch } from "./client";
 import type {
   Insights,
+  IouItem,
+  IouItemIn,
+  IouItemPatch,
+  IouPerson,
+  IouPersonDetail,
+  IouRepaymentIn,
+  IouSummary,
   Me,
   MerchantResolve,
   PaymentMethod,
@@ -43,6 +50,24 @@ export const api = {
   updateSubscription: (id: string, body: SubscriptionIn) =>
     apiFetch<Subscription>(`/api/subscriptions/${id}`, { method: "PUT", json: body }),
   deleteSubscription: (id: string) => apiFetch<void>(`/api/subscriptions/${id}`, { method: "DELETE" }),
+
+  // IOUs
+  iouPeople: () => apiFetch<IouPerson[]>("/api/ious/people"),
+  iouPerson: (id: string) => apiFetch<IouPersonDetail>(`/api/ious/people/${id}`),
+  createIouPerson: (body: { name: string; note?: string | null }) =>
+    apiFetch<IouPerson>("/api/ious/people", { method: "POST", json: body }),
+  updateIouPerson: (id: string, body: { name?: string; note?: string | null }) =>
+    apiFetch<IouPerson>(`/api/ious/people/${id}`, { method: "PATCH", json: body }),
+  deleteIouPerson: (id: string) =>
+    apiFetch<{ deleted_items: number }>(`/api/ious/people/${id}`, { method: "DELETE" }),
+  createIouItem: (body: IouItemIn) => apiFetch<IouItem>("/api/ious/items", { method: "POST", json: body }),
+  updateIouItem: (id: string, body: IouItemPatch) =>
+    apiFetch<IouItem>(`/api/ious/items/${id}`, { method: "PATCH", json: body }),
+  deleteIouItem: (id: string) => apiFetch<void>(`/api/ious/items/${id}`, { method: "DELETE" }),
+  addIouRepayment: (itemId: string, body: IouRepaymentIn) =>
+    apiFetch<IouItem>(`/api/ious/items/${itemId}/repayments`, { method: "POST", json: body }),
+  deleteIouRepayment: (id: string) => apiFetch<IouItem>(`/api/ious/repayments/${id}`, { method: "DELETE" }),
+  iouSummary: () => apiFetch<IouSummary>("/api/ious/summary"),
 
   // Read models
   summary: () => apiFetch<Summary>("/api/summary"),

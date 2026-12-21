@@ -1,7 +1,7 @@
 // In-memory fake database for the mock API. Mirrors the backend's seed data
 // (11 cards + 3 UPI apps) and a realistic set of subscriptions whose renewal
 // dates are relative to *today*, so the app always looks lived-in.
-import type { BillingCycle, Category, Currency, PaymentMethod, Status, Subscription, SubscriptionIn } from "../api/types";
+import type { BillingCycle, IouItem, IouRepayment, Category, Currency, PaymentMethod, Status, Subscription, SubscriptionIn } from "../api/types";
 import { CYCLES, addMonths, nextRenewal } from "../lib/cycles";
 import { toIso, today } from "../lib/format";
 
@@ -58,7 +58,21 @@ export const db = {
   subscriptions: [] as StoredSub[],
   /** Settings: monthly budget in ₹ (string) or null. */
   monthlyBudget: "3000.00" as string | null,
+  // IOUs (see iousDb.ts, which seeds and operates on these).
+  iouPeople: [] as StoredIouPerson[],
+  iouItems: [] as StoredIouItem[],
+  iouRepayments: [] as StoredIouRepayment[],
 };
+
+export interface StoredIouPerson {
+  id: string;
+  name: string;
+  note: string | null;
+}
+export type StoredIouItem = Omit<IouItem, "repaid" | "remaining" | "settled" | "repayments">;
+export interface StoredIouRepayment extends IouRepayment {
+  item_id: string;
+}
 
 export type StoredSub = Omit<SubscriptionIn, "next_billing_date"> & {
   id: string;
@@ -139,7 +153,10 @@ export function withComputed(s: (typeof db.subscriptions)[number]): Subscription
 }
 
 /** Removes a payment method; its subscriptions keep existing with no method. Returns their sorted names, or null if not found. */
-export function removePaymentMethod(d: Pick<typeof db, "paymentMethods" | "subscriptions">, id: string): string[] | null {
+export function removePaymentMethod(
+  d: Pick<typeof db, "paymentMethods" | "subscriptions"> & Partial<Pick<typeof db, "iouItems">>,
+  id: string,
+): string[] | null {
   const i = d.paymentMethods.findIndex((p) => p.id === id);
   if (i < 0) return null;
   const names: string[] = [];
@@ -149,6 +166,8 @@ export function removePaymentMethod(d: Pick<typeof db, "paymentMethods" | "subsc
       names.push(s.merchant_name);
     }
   }
+  // IOU items keep existing with no card, like the backend's ON DELETE SET NULL.
+  for (const it of d.iouItems ?? []) if (it.payment_method_id === id) it.payment_method_id = null;
   d.paymentMethods.splice(i, 1);
   return names.sort();
 }

@@ -146,3 +146,79 @@ export interface Settings {
   /** Monthly budget in ₹, or null when not set. */
   monthly_budget_inr: string | null;
 }
+
+// ---------- IOUs: money you lend (they_owe → "You get") and borrow (i_owe → "You give") ----------
+// ₹ only. Amounts are decimal strings like "2400.00"; dates are "YYYY-MM-DD".
+
+export type IouDirection = "they_owe" | "i_owe";
+
+export interface IouPerson {
+  id: string;
+  name: string;
+  note: string | null;
+  /** Σ remaining of open they_owe items. */
+  you_get: string;
+  /** Σ remaining of open i_owe items. */
+  you_give: string;
+  /** you_get − you_give (can be negative). */
+  net: string;
+  open_items: number;
+  next_due_on: string | null;
+}
+
+export interface IouRepayment {
+  id: string;
+  amount: string;
+  paid_on: string;
+  note: string | null;
+}
+
+export interface IouItem {
+  id: string;
+  person_id: string;
+  direction: IouDirection;
+  title: string;
+  amount: string;
+  repaid: string;
+  remaining: string;
+  settled: boolean;
+  happened_on: string;
+  due_on: string | null;
+  payment_method_id: string | null;
+  /** "Goes to", e.g. "Slice Atoms (emergency fund)". */
+  destination: string | null;
+  /** Oldest first. */
+  repayments: IouRepayment[];
+}
+
+/** Open items first (due date, nulls last, then newest), then settled, newest first. */
+export interface IouPersonDetail extends IouPerson {
+  items: IouItem[];
+}
+
+export interface IouSummary {
+  you_get: string;
+  you_give: string;
+}
+
+/** POST /api/ious/items: send exactly one of person_id / person_name. */
+export interface IouItemIn {
+  person_id?: string;
+  person_name?: string;
+  direction: IouDirection;
+  title: string;
+  amount: string;
+  happened_on: string;
+  due_on?: string | null;
+  payment_method_id?: string | null;
+  destination?: string | null;
+}
+
+/** PATCH /api/ious/items/{id}: only what changed. */
+export type IouItemPatch = Partial<Omit<IouItemIn, "person_id" | "person_name">>;
+
+export interface IouRepaymentIn {
+  amount: string;
+  paid_on: string;
+  note?: string | null;
+}

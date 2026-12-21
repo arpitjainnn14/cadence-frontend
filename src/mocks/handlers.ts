@@ -9,6 +9,7 @@ import { CATEGORIES, type Category, type Insights, type Subscription, type Subsc
 import { readCookie } from "../api/client";
 import { daysUntil, toIso, today } from "../lib/format";
 import { allSubs, db, displayName, removePaymentMethod, uuid, withComputed, type StoredSub } from "./db";
+import * as iou from "./iousDb";
 import { BRANDS } from "../lib/brands";
 
 const ACCESS_MS = 15 * 60 * 1000;
@@ -80,6 +81,14 @@ function budgetFor(usedInr: number) {
     over: usedInr > monthly,
   };
 }
+/** Turns an iousDb Result into the HTTP response (with the guard first). */
+const iouRes = <T,>(request: Request, run: () => iou.Result<T>, status = 200): Response => {
+  const g = guard(request);
+  if (g) return g;
+  const r = run();
+  if (!r.ok) return err(r.status, r.detail);
+  return r.value === null ? new HttpResponse(null, { status: 204 }) : HttpResponse.json(r.value, { status });
+};
 const pmById = (id: string | null | undefined) => db.paymentMethods.find((p) => p.id === id) ?? null;
 
 export const handlers = [
@@ -244,6 +253,39 @@ export const handlers = [
     db.subscriptions = db.subscriptions.filter((x) => x.id !== params.id);
     return new HttpResponse(null, { status: 204 });
   }),
+
+  // ---------- IOUs ----------
+  http.get("/api/ious/people", ({ request }) => iouRes(request, () => ({ ok: true, value: iou.listPeople() }))),
+  http.post("/api/ious/people", async ({ request }) => {
+    const body = await request.json().catch(() => ({}));
+    return iouRes(request, () => iou.createPerson(body as { name?: string }), 201);
+  }),
+  http.get("/api/ious/people/:id", ({ request, params }) =>
+    iouRes(request, () => {
+      const d = iou.personDetail(params.id as string);
+      return d ? { ok: true, value: d } : { ok: false, status: 404, detail: "Not found" };
+    }),
+  ),
+  http.patch("/api/ious/people/:id", async ({ request, params }) => {
+    const body = await request.json().catch(() => ({}));
+    return iouRes(request, () => iou.patchPerson(params.id as string, body as { name?: string }));
+  }),
+  http.delete("/api/ious/people/:id", ({ request, params }) => iouRes(request, () => iou.deletePerson(params.id as string))),
+  http.post("/api/ious/items", async ({ request }) => {
+    const body = await request.json().catch(() => ({}));
+    return iouRes(request, () => iou.createItem(body as Parameters<typeof iou.createItem>[0]), 201);
+  }),
+  http.patch("/api/ious/items/:id", async ({ request, params }) => {
+    const body = await request.json().catch(() => ({}));
+    return iouRes(request, () => iou.patchItem(params.id as string, body as Parameters<typeof iou.patchItem>[1]));
+  }),
+  http.delete("/api/ious/items/:id", ({ request, params }) => iouRes(request, () => iou.deleteItem(params.id as string))),
+  http.post("/api/ious/items/:id/repayments", async ({ request, params }) => {
+    const body = await request.json().catch(() => ({}));
+    return iouRes(request, () => iou.addRepayment(params.id as string, body as Parameters<typeof iou.addRepayment>[1]), 201);
+  }),
+  http.delete("/api/ious/repayments/:id", ({ request, params }) => iouRes(request, () => iou.deleteRepayment(params.id as string))),
+  http.get("/api/ious/summary", ({ request }) => iouRes(request, () => ({ ok: true, value: iou.summary() }))),
 
   // ---------- read models ----------
   http.get("/api/summary", ({ request }) => {
