@@ -29,7 +29,7 @@ export function Ious() {
         <button
           type="button"
           onClick={() => openIou()}
-          className="flex h-[34px] flex-none items-center gap-1.5 rounded-[17px] border-none bg-s2 px-[13px] text-[13px] font-medium text-fg"
+          className="relative flex h-[34px] flex-none items-center gap-1.5 rounded-[17px] border-none bg-s2 px-[13px] text-[13px] font-medium text-fg before:absolute before:-inset-1.5 before:content-['']"
         >
           <PlusIcon size={13} weight={2.6} />
           Add

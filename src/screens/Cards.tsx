@@ -3,11 +3,14 @@ import type { PaymentMethod, Subscription } from "../api/types";
 import { CardArt } from "../components/CardArt";
 import { AppleLogo, Wordmark } from "../components/Wordmark";
 import { PlusIcon } from "../components/Icons";
+import { WalletSwitch } from "../components/WalletSwitch";
+import { PlanCashButton } from "./PlanCashButton";
 import { LoadError, Loading, ScreenHeader, SectionTitle } from "../components/ScreenHeader";
 import { usePaymentLabels, usePaymentMethods, useSubscriptions } from "../data/queries";
 import { cardLook, groupMethods, NETWORK_LABEL, type CardLook } from "../lib/cardStyle";
 import { dualText, usageOf } from "../lib/money";
 import { plural } from "../lib/format";
+import { iouAmount } from "../lib/ious";
 import { useUi } from "../ui/UiContext";
 import { useIsDesktop } from "../ui/useIsDesktop";
 import { useWidth } from "../ui/useWidth";
@@ -31,12 +34,12 @@ export function Cards() {
             plural(upis.length, "UPI app", "UPI apps"),
             ...(gifts.length ? [plural(gifts.length, "gift card", "gift cards")] : []),
           ].join(" · ") : " "}
-      title="Cards"
+      title="Wallet"
       right={
         <button
           type="button"
           onClick={() => openAddCard()}
-          className="flex h-[34px] flex-none items-center gap-1.5 rounded-[17px] border-none bg-s2 px-[13px] text-[13px] font-medium text-fg"
+          className="relative flex h-[34px] flex-none items-center gap-1.5 rounded-[17px] border-none bg-s2 px-[13px] text-[13px] font-medium text-fg before:absolute before:-inset-1.5 before:content-['']"
         >
           <PlusIcon size={13} weight={2.6} />
           Add
@@ -44,8 +47,9 @@ export function Cards() {
       }
     />
   );
-  if (pms.isError) return <div className="flex flex-col gap-[22px]">{header}<LoadError onRetry={() => pms.refetch()} /></div>;
-  if (!pms.data) return <div className="flex flex-col gap-[22px]">{header}<Loading /></div>;
+  const switcher = <WalletSwitch active="cards" extra={<PlanCashButton />} />;
+  if (pms.isError) return <div className="flex flex-col gap-[22px]">{header}{switcher}<LoadError onRetry={() => pms.refetch()} /></div>;
+  if (!pms.data) return <div className="flex flex-col gap-[22px]">{header}{switcher}<Loading /></div>;
 
   // On phones the cards stack like a wallet: each one covers the previous,
   // leaving a strip visible for the wordmark, card name and badge: 90px on a
@@ -69,6 +73,7 @@ export function Cards() {
   return (
     <div className="flex animate-screen-in flex-col gap-[22px]">
       {header}
+      {switcher}
       {cards.length === 0 ? (
         <div className="rounded-[18px] border border-dashed border-hair2 px-4 py-9 text-center text-sm text-fg2">
           No cards yet. Add the ones you pay subscriptions with.
@@ -150,13 +155,13 @@ function TileGrid({ items, all, open }: { items: PaymentMethod[]; all: Subscript
             )}
             {/* Two short lines, so a narrow tile never pushes the text past its edge. */}
             <span className="flex min-w-0 flex-col text-xs font-semibold leading-snug tabular-nums" style={{ color: look.sub }}>
-              {u.count ? (
-                <>
-                  <span className="truncate">{dualText(u.monthly)}/mo</span>
-                  <span className="truncate font-medium opacity-80">{plural(u.count, "subscription", "subscriptions")}</span>
-                </>
-              ) : (
-                "Not used yet"
+              <span className="truncate">
+                {p.balance !== null ? `${iouAmount(p.balance)} left` : u.count ? `${dualText(u.monthly)}/mo` : "Not used yet"}
+              </span>
+              {(u.count > 0 || p.balance !== null) && (
+                <span className="truncate font-medium opacity-80">
+                  {u.count ? plural(u.count, "subscription", "subscriptions") : "Not used yet"}
+                </span>
               )}
             </span>
           </button>

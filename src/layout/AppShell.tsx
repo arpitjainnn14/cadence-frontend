@@ -5,6 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { AddCardSheet } from "../screens/AddCardSheet";
 import { IouSheet } from "../screens/IouSheet";
+import { PlanSheet } from "../screens/PlanSheet";
+import { PotMoneySheet } from "../screens/PotMoneySheet";
+import { PotSheet } from "../screens/PotSheet";
 import { RepaySheet } from "../screens/RepaySheet";
 import { SubscriptionSheet } from "../screens/SubscriptionSheet";
 import { Toast } from "../components/Toast";
@@ -19,7 +22,7 @@ const TABS = [
   { to: "/", label: "Home", Icon: HomeIcon },
   { to: "/subscriptions", label: "Subscriptions", Icon: ListIcon },
   { to: "/insights", label: "Insights", Icon: PieIcon },
-  { to: "/cards", label: "Cards", Icon: CardIcon },
+  { to: "/cards", label: "Wallet", Icon: CardIcon },
   { to: "/ious", label: "Vasool", Icon: ArrowsIcon },
 ] as const;
 
@@ -27,7 +30,7 @@ function useTabIndex(): number {
   const { pathname } = useLocation();
   if (pathname.startsWith("/subscriptions")) return 1;
   if (pathname.startsWith("/insights")) return 2;
-  if (pathname.startsWith("/cards")) return 3;
+  if (pathname.startsWith("/cards") || pathname.startsWith("/pots")) return 3;
   if (pathname.startsWith("/ious")) return 4;
   if (pathname.startsWith("/settings")) return 5;
   return 0;
@@ -85,6 +88,9 @@ export function AppShell() {
       {ui.sheet?.kind === "card" && <AddCardSheet tab={ui.sheet.tab} />}
       {ui.sheet?.kind === "iou" && <IouSheet key={ui.sheet.editing?.id ?? "new"} editing={ui.sheet.editing} preset={ui.sheet.preset} />}
       {ui.sheet?.kind === "repay" && <RepaySheet key={ui.sheet.item.id} item={ui.sheet.item} personName={ui.sheet.personName} />}
+      {ui.sheet?.kind === "pot" && <PotSheet key={ui.sheet.editing?.id ?? "new"} editing={ui.sheet.editing} />}
+      {ui.sheet?.kind === "potmoney" && <PotMoneySheet key={`${ui.sheet.pot.id}-${ui.sheet.mode}`} pot={ui.sheet.pot} mode={ui.sheet.mode} />}
+      {ui.sheet?.kind === "plan" && <PlanSheet />}
       <Toast />
     </div>
   );

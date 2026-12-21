@@ -1,14 +1,19 @@
 // App-wide UI state that isn't server data: which sheet is open, and the toast.
 // Any screen can call `openSubscription()` / `openAddCard()` / `toast()`.
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
-import type { IouDirection, IouItem, Subscription, SubscriptionIn } from "../api/types";
+import type { IouDirection, IouItem, Pot, Subscription, SubscriptionIn } from "../api/types";
 
 export type SheetState =
   | { kind: "subscription"; editing?: Subscription; preset?: Partial<SubscriptionIn> }
   | { kind: "card"; tab?: "card" | "upi" | "gift" }
   | { kind: "iou"; editing?: IouItem; preset?: IouPreset }
   | { kind: "repay"; item: IouItem; personName: string }
+  | { kind: "pot"; editing?: Pot }
+  | { kind: "potmoney"; pot: Pot; mode: PotMoneyMode }
+  | { kind: "plan" }
   | null;
+
+export type PotMoneyMode = "add" | "out" | "set";
 
 /** What the Add IOU sheet starts with (e.g. "Add here" on a person's screen). */
 export interface IouPreset {
@@ -35,6 +40,9 @@ interface Ui {
   openAddCard: (tab?: "card" | "upi" | "gift") => void;
   openIou: (editing?: IouItem, preset?: IouPreset) => void;
   openRepay: (item: IouItem, personName: string) => void;
+  openPot: (editing?: Pot) => void;
+  openPotMoney: (pot: Pot, mode: PotMoneyMode) => void;
+  openPlan: () => void;
   closeSheet: () => void;
   toastState: ToastState | null;
   toast: (text: string, undo?: () => void) => void;
@@ -86,6 +94,9 @@ export function UiProvider({ children }: { children: ReactNode }) {
       openAddCard: (tab) => open({ kind: "card", tab }),
       openIou: (editing, preset) => open({ kind: "iou", editing, preset }),
       openRepay: (item, personName) => open({ kind: "repay", item, personName }),
+      openPot: (editing) => open({ kind: "pot", editing }),
+      openPotMoney: (pot, mode) => open({ kind: "potmoney", pot, mode }),
+      openPlan: () => open({ kind: "plan" }),
       closeSheet,
       toastState,
       toast,

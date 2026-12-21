@@ -5,7 +5,9 @@ import { ChevronLeft } from "../components/Icons";
 import { Loading, SectionTitle } from "../components/ScreenHeader";
 import { RowGroup, SubRow } from "../components/SubRow";
 import { subscriptionRow } from "../components/rowProps";
-import { usePaymentLabels, usePaymentMethods, useRemoveCard, useSubscriptions } from "../data/queries";
+import { usePaymentLabels, usePaymentMethods, useRemoveCard, useSubscriptions, useUpdateCard } from "../data/queries";
+import { iouAmount } from "../lib/ious";
+import { FieldLabel } from "../components/Sheet";
 import { cardLook, removedToast } from "../lib/cardStyle";
 import { toNum } from "../lib/format";
 import { monthlyTotals, scaleDual } from "../lib/money";
@@ -36,7 +38,7 @@ export function CardDetail() {
       className="flex h-8 items-center gap-0.5 self-start rounded-2xl bg-s2 pr-3 pl-1.5 text-[13px] font-medium text-fg no-underline"
     >
       <ChevronLeft size={17} />
-      Cards
+      Wallet
     </Link>
   );
 
@@ -83,6 +85,7 @@ export function CardDetail() {
           <div className="w-full max-w-[440px]">
             <CardArt look={cardLook(pm)} />
           </div>
+          {pm.type === "gift_card" && <GiftBalance id={pm.id} balance={pm.balance} />}
           <div className="grid max-w-[440px] grid-cols-3 gap-2">
             {[
               { label: "Monthly", value: <DualAmount d={monthly} /> },
@@ -134,6 +137,61 @@ export function CardDetail() {
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** What is left on a gift card. Typed in by the owner; Cadence doesn't subtract charges. */
+function GiftBalance({ id, balance }: { id: string; balance: string | null }) {
+  const update = useUpdateCard();
+  const { toast } = useUi();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState("");
+  const start = () => (setValue(balance === null ? "" : String(toNum(balance))), setEditing(true));
+  const save = () => {
+    const n = toNum(value);
+    update.mutate(
+      { id, patch: { balance: value.trim() === "" ? null : n.toFixed(2) } },
+      {
+        onSuccess: () => (setEditing(false), toast(value.trim() === "" ? "Balance cleared" : `Balance set to ${iouAmount(n)}`)),
+        onError: () => toast("Couldn't save the balance. Try again."),
+      },
+    );
+  };
+  return (
+    <div className="flex max-w-[440px] flex-col gap-2 rounded-[14px] bg-s1 px-3.5 py-3 shadow-lift">
+      {editing ? (
+        <>
+          <FieldLabel>What's left on the card</FieldLabel>
+          <div className="flex items-center gap-2">
+            <input
+              autoFocus
+              inputMode="decimal"
+              value={value}
+              onChange={(e) => setValue(e.target.value.replace(/[^0-9.]/g, ""))}
+              placeholder="₹ 0"
+              aria-label="Balance"
+              className="field h-11! min-w-0 flex-1 text-[16px]!"
+            />
+            <button type="button" onClick={save} disabled={update.isPending} className="h-11 flex-none rounded-xl border-none bg-inv px-4 text-[14px] font-semibold text-invfg disabled:opacity-60">
+              Save
+            </button>
+            <button type="button" onClick={() => setEditing(false)} className="h-11 flex-none rounded-xl border-none bg-s2 px-3 text-[14px] text-fg2">
+              Cancel
+            </button>
+          </div>
+        </>
+      ) : (
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-[3px]">
+            <span className="text-xs text-fg2">Balance left</span>
+            <span className="text-lg font-semibold tracking-[-0.03em] tabular-nums">{balance === null ? "Not set" : iouAmount(balance)}</span>
+          </div>
+          <button type="button" onClick={start} className="h-11 flex-none rounded-xl border-none bg-s2 px-4 text-[14px] font-medium text-fg">
+            {balance === null ? "Set balance" : "Update"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

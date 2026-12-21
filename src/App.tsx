@@ -11,6 +11,8 @@ import { Cards } from "./screens/Cards";
 import { Home } from "./screens/Home";
 import { IouPerson } from "./screens/IouPerson";
 import { Ious } from "./screens/Ious";
+import { PotDetail } from "./screens/PotDetail";
+import { Pots } from "./screens/Pots";
 import { Login } from "./screens/Login";
 import { Settings } from "./screens/Settings";
 import { Subscriptions } from "./screens/Subscriptions";
@@ -65,6 +67,8 @@ function Screens({ me, pending }: { me: Me | null | undefined; pending: boolean 
             />
             <Route path="cards" element={<Cards />} />
             <Route path="cards/:id" element={<CardDetail />} />
+            <Route path="pots" element={<Pots />} />
+            <Route path="pots/:id" element={<PotDetail />} />
             <Route path="ious" element={<Ious />} />
             <Route path="ious/:id" element={<IouPerson />} />
             <Route path="settings" element={<Settings />} />

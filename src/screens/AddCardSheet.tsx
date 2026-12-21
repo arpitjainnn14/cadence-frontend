@@ -2,6 +2,7 @@
 // UPI app (a grid of brand tiles) or a gift card (name and colour). We never
 // ask for card numbers, CVV or expiry.
 import { toNum } from "../lib/format";
+import { Swatches } from "../components/Swatches";
 import { useState } from "react";
 import type { Network, PaymentMethod } from "../api/types";
 import { CardArt } from "../components/CardArt";
@@ -247,37 +248,5 @@ export function AddCardSheet({ tab: initial = "card" }: { tab?: Tab }) {
         </span>
       )}
     </Sheet>
-  );
-}
-
-/** Colour swatches: the pastel a card gets from each colour, edged in its wordmark colour. */
-function Swatches({
-  value,
-  onChange,
-}: {
-  value: string | null;
-  onChange: (c: string) => void;
-}) {
-  return (
-    <div className="flex gap-2.5" role="radiogroup" aria-label="Colour">
-      {CARD_COLORS.map((c) => (
-        <button
-          key={c}
-          type="button"
-          role="radio"
-          aria-checked={value === c}
-          aria-label={c}
-          onClick={() => onChange(c)}
-          className="h-[34px] w-[34px] rounded-[17px] border-none transition-shadow duration-200"
-          style={{
-            background: pastelOf(c).bg,
-            boxShadow:
-              value === c
-                ? `inset 0 0 0 2px ${pastelOf(c).ink}, 0 0 0 2px var(--color-s1), 0 0 0 4px var(--color-fg)`
-                : `inset 0 0 0 2px ${pastelOf(c).ink}`,
-          }}
-        />
-      ))}
-    </div>
   );
 }
