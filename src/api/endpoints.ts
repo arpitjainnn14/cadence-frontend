@@ -13,6 +13,15 @@ import type {
   MerchantResolve,
   PaymentMethod,
   Period,
+  Plan,
+  PlanIn,
+  PlanLineIn,
+  PlanPatch,
+  Pot,
+  PotDetail,
+  PotIn,
+  PotPatch,
+  SavingsSummary,
   Subscription,
   SubscriptionIn,
   Settings,
@@ -34,7 +43,7 @@ export const api = {
     apiFetch<PaymentMethod[]>(`/api/payment-methods?include_inactive=${includeInactive}`),
   addPaymentMethod: (form: FormData) =>
     apiFetch<PaymentMethod>("/api/payment-methods", { method: "POST", form }),
-  updatePaymentMethod: (id: string, patch: Partial<Pick<PaymentMethod, "bank" | "name" | "network" | "color">>) =>
+  updatePaymentMethod: (id: string, patch: Partial<Pick<PaymentMethod, "bank" | "name" | "network" | "color" | "balance">>) =>
     apiFetch<PaymentMethod>(`/api/payment-methods/${id}`, { method: "PATCH", json: patch }),
   removePaymentMethod: (id: string) =>
     apiFetch<{ unlinked_subscriptions: string[] }>(`/api/payment-methods/${id}`, { method: "DELETE" }),
@@ -68,6 +77,30 @@ export const api = {
     apiFetch<IouItem>(`/api/ious/items/${itemId}/repayments`, { method: "POST", json: body }),
   deleteIouRepayment: (id: string) => apiFetch<IouItem>(`/api/ious/repayments/${id}`, { method: "DELETE" }),
   iouSummary: () => apiFetch<IouSummary>("/api/ious/summary"),
+
+  // Savings pots
+  pots: () => apiFetch<Pot[]>("/api/savings/pots"),
+  pot: (id: string) => apiFetch<PotDetail>(`/api/savings/pots/${id}`),
+  createPot: (body: PotIn) => apiFetch<Pot>("/api/savings/pots", { method: "POST", json: body }),
+  updatePot: (id: string, body: PotPatch) => apiFetch<Pot>(`/api/savings/pots/${id}`, { method: "PATCH", json: body }),
+  deletePot: (id: string) => apiFetch<{ deleted_entries: number }>(`/api/savings/pots/${id}`, { method: "DELETE" }),
+  addPotEntry: (id: string, body: { amount: string; happened_on: string; note?: string | null }) =>
+    apiFetch<PotDetail>(`/api/savings/pots/${id}/entries`, { method: "POST", json: body }),
+  setPotBalance: (id: string, body: { balance: string; happened_on: string }) =>
+    apiFetch<PotDetail>(`/api/savings/pots/${id}/balance`, { method: "POST", json: body }),
+  deletePotEntry: (id: string) => apiFetch<PotDetail>(`/api/savings/entries/${id}`, { method: "DELETE" }),
+  savingsSummary: () => apiFetch<SavingsSummary>("/api/savings/summary"),
+
+  // Cash plans
+  plans: (open?: boolean) => apiFetch<Plan[]>(open === undefined ? "/api/plans" : `/api/plans?open=${open}`),
+  createPlan: (body: PlanIn) => apiFetch<Plan>("/api/plans", { method: "POST", json: body }),
+  updatePlan: (id: string, body: PlanPatch) => apiFetch<Plan>(`/api/plans/${id}`, { method: "PATCH", json: body }),
+  deletePlan: (id: string) => apiFetch<void>(`/api/plans/${id}`, { method: "DELETE" }),
+  replacePlanLines: (id: string, lines: PlanLineIn[]) =>
+    apiFetch<Plan>(`/api/plans/${id}/lines`, { method: "PUT", json: lines }),
+  tickPlanLine: (lineId: string, on: string) =>
+    apiFetch<Plan>(`/api/plans/lines/${lineId}/done`, { method: "POST", json: { on } }),
+  untickPlanLine: (lineId: string) => apiFetch<Plan>(`/api/plans/lines/${lineId}/done`, { method: "DELETE" }),
 
   // Read models
   summary: () => apiFetch<Summary>("/api/summary"),

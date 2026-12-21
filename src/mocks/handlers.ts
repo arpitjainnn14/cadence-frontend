@@ -10,6 +10,7 @@ import { readCookie } from "../api/client";
 import { daysUntil, toIso, today } from "../lib/format";
 import { allSubs, db, displayName, removePaymentMethod, uuid, withComputed, type StoredSub } from "./db";
 import * as iou from "./iousDb";
+import * as sav from "./savingsDb";
 import { BRANDS } from "../lib/brands";
 
 const ACCESS_MS = 15 * 60 * 1000;
@@ -148,7 +149,11 @@ export const handlers = [
       has_image: false, // card art isn't used by the app
       is_active: true,
       color,
+      balance: ((form.get("balance") as string) || null) as string | null,
     };
+    const balErr = sav.checkGiftBalance(item.type, item.balance);
+    if (balErr) return err(422, [{ loc: ["body", "balance"], msg: balErr }]);
+    if (item.balance) item.balance = Number(item.balance).toFixed(2);
     db.paymentMethods.push(item);
     return HttpResponse.json(item, { status: 201 });
   }),
@@ -157,7 +162,13 @@ export const handlers = [
     if (g) return g;
     const item = pmById(params.id as string);
     if (!item) return err(404, "Not found");
-    Object.assign(item, await request.json());
+    const patch = (await request.json()) as Record<string, unknown>;
+    if ("balance" in patch) {
+      const balErr = sav.checkGiftBalance(item.type, patch.balance as string | null);
+      if (balErr) return err(422, [{ loc: ["body", "balance"], msg: balErr }]);
+      patch.balance = patch.balance ? Number(patch.balance).toFixed(2) : null;
+    }
+    Object.assign(item, patch);
     item.display_name = displayName(item.bank, item.name);
     return HttpResponse.json(item);
   }),
@@ -166,6 +177,8 @@ export const handlers = [
     if (g) return g;
     const names = removePaymentMethod(db, params.id as string);
     if (!names) return err(404, "Not found");
+    // Plan lines keep their label but lose the link, like the backend's SET NULL.
+    for (const l of db.planLines) if (l.kind === "card" && l.ref_id === params.id) l.ref_id = null;
     return HttpResponse.json({ unlinked_subscriptions: names });
   }),
 
@@ -286,6 +299,58 @@ export const handlers = [
   }),
   http.delete("/api/ious/repayments/:id", ({ request, params }) => iouRes(request, () => iou.deleteRepayment(params.id as string))),
   http.get("/api/ious/summary", ({ request }) => iouRes(request, () => ({ ok: true, value: iou.summary() }))),
+
+  // ---------- savings pots ----------
+  http.get("/api/savings/pots", ({ request }) => iouRes(request, () => ({ ok: true, value: sav.listPots() }))),
+  http.post("/api/savings/pots", async ({ request }) => {
+    const body = await request.json().catch(() => ({}));
+    return iouRes(request, () => sav.createPot(body as Parameters<typeof sav.createPot>[0]), 201);
+  }),
+  http.get("/api/savings/summary", ({ request }) => iouRes(request, () => ({ ok: true, value: sav.savingsSummary() }))),
+  http.get("/api/savings/pots/:id", ({ request, params }) =>
+    iouRes(request, () => {
+      const d = sav.potDetail(params.id as string);
+      return d ? { ok: true, value: d } : { ok: false, status: 404, detail: "Not found" };
+    }),
+  ),
+  http.patch("/api/savings/pots/:id", async ({ request, params }) => {
+    const body = await request.json().catch(() => ({}));
+    return iouRes(request, () => sav.patchPot(params.id as string, body as Parameters<typeof sav.patchPot>[1]));
+  }),
+  http.delete("/api/savings/pots/:id", ({ request, params }) => iouRes(request, () => sav.deletePot(params.id as string))),
+  http.post("/api/savings/pots/:id/entries", async ({ request, params }) => {
+    const body = await request.json().catch(() => ({}));
+    return iouRes(request, () => sav.addEntry(params.id as string, body as Parameters<typeof sav.addEntry>[1]), 201);
+  }),
+  http.post("/api/savings/pots/:id/balance", async ({ request, params }) => {
+    const body = await request.json().catch(() => ({}));
+    return iouRes(request, () => sav.setBalance(params.id as string, body as Parameters<typeof sav.setBalance>[1]), 201);
+  }),
+  http.delete("/api/savings/entries/:id", ({ request, params }) => iouRes(request, () => sav.deleteEntry(params.id as string))),
+
+  // ---------- cash plans ----------
+  http.get("/api/plans", ({ request }) => {
+    const open = new URL(request.url).searchParams.get("open");
+    return iouRes(request, () => ({ ok: true, value: sav.listPlans(open === null ? undefined : open === "true") }));
+  }),
+  http.post("/api/plans", async ({ request }) => {
+    const body = await request.json().catch(() => ({}));
+    return iouRes(request, () => sav.createPlan(body as Parameters<typeof sav.createPlan>[0]), 201);
+  }),
+  http.patch("/api/plans/:id", async ({ request, params }) => {
+    const body = await request.json().catch(() => ({}));
+    return iouRes(request, () => sav.patchPlan(params.id as string, body as Parameters<typeof sav.patchPlan>[1]));
+  }),
+  http.delete("/api/plans/:id", ({ request, params }) => iouRes(request, () => sav.deletePlan(params.id as string))),
+  http.put("/api/plans/:id/lines", async ({ request, params }) => {
+    const body = await request.json().catch(() => []);
+    return iouRes(request, () => sav.replaceLines(params.id as string, body as Parameters<typeof sav.replaceLines>[1]));
+  }),
+  http.post("/api/plans/lines/:id/done", async ({ request, params }) => {
+    const body = (await request.json().catch(() => ({}))) as { on?: string };
+    return iouRes(request, () => sav.markDone(params.id as string, body.on ?? ""));
+  }),
+  http.delete("/api/plans/lines/:id/done", ({ request, params }) => iouRes(request, () => sav.undoDone(params.id as string))),
 
   // ---------- read models ----------
   http.get("/api/summary", ({ request }) => {

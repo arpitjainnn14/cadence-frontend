@@ -1,6 +1,7 @@
 // "Add": a credit card (bank, name, network, colour on a live drawn card), a
 // UPI app (a grid of brand tiles) or a gift card (name and colour). We never
 // ask for card numbers, CVV or expiry.
+import { toNum } from "../lib/format";
 import { useState } from "react";
 import type { Network, PaymentMethod } from "../api/types";
 import { CardArt } from "../components/CardArt";
@@ -31,6 +32,7 @@ export function AddCardSheet({ tab: initial = "card" }: { tab?: Tab }) {
   const [upiCustom, setUpiCustom] = useState("");
   const [giftName, setGiftName] = useState(APPLE);
   const [giftColor, setGiftColor] = useState<string | null>(null);
+  const [giftBalance, setGiftBalance] = useState("");
   const [bank, setBank] = useState("");
   const [name, setName] = useState("");
   const [network, setNetwork] = useState<Net>("visa");
@@ -87,6 +89,7 @@ export function AddCardSheet({ tab: initial = "card" }: { tab?: Tab }) {
     form.append("type", "gift_card");
     form.append("name", giftName.trim());
     if (giftColor) form.append("color", giftColor);
+    if (toNum(giftBalance) > 0) form.append("balance", toNum(giftBalance).toFixed(2));
     submit(form, (pm) => `${pm.display_name} added 🎁`);
   }
 
@@ -100,6 +103,7 @@ export function AddCardSheet({ tab: initial = "card" }: { tab?: Tab }) {
     has_image: false,
     is_active: true,
     color: giftColor,
+    balance: null,
   });
 
   const missing =
@@ -173,6 +177,17 @@ export function AddCardSheet({ tab: initial = "card" }: { tab?: Tab }) {
               placeholder={APPLE}
               className="field"
               style={{ borderColor: border(giftName) }}
+            />
+          </label>
+          <label className="flex flex-col gap-2">
+            <FieldLabel>Balance left (optional)</FieldLabel>
+            <input
+              inputMode="decimal"
+              value={giftBalance}
+              onChange={(e) => setGiftBalance(e.target.value.replace(/[^0-9.]/g, ""))}
+              placeholder="₹ you can still spend"
+              aria-label="Balance"
+              className="field"
             />
           </label>
           <div className="flex flex-col gap-2">

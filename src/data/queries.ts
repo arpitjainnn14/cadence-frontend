@@ -1,9 +1,9 @@
 // Server state lives in TanStack Query: it fetches, caches, and refetches
 // after mutations. Screens call these hooks instead of fetching directly.
-import { QueryCache, QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { QueryCache, QueryClient, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AuthError } from "../api/client";
 import { api } from "../api/endpoints";
-import type { IouItemIn, IouItemPatch, IouRepaymentIn, PaymentMethod, Period, Subscription, SubscriptionIn } from "../api/types";
+import type { IouItemIn, IouItemPatch, IouPersonDetail, IouRepaymentIn, PaymentMethod, PlanIn, PlanLineIn, PlanPatch, PotIn, PotPatch, Period, Subscription, SubscriptionIn } from "../api/types";
 import { paymentLabels } from "../lib/cardStyle";
 import { signOut } from "./signOut";
 
@@ -17,6 +17,11 @@ export const keys = {
   iouPeople: ["ious", "people"] as const,
   iouPerson: (id: string) => ["ious", "person", id] as const,
   iouSummary: ["ious", "summary"] as const,
+  pots: ["savings", "pots"] as const,
+  pot: (id: string) => ["savings", "pot", id] as const,
+  savingsSummary: ["savings", "summary"] as const,
+  openPlan: ["plans", "open"] as const,
+  pastPlans: ["plans", "past"] as const,
 };
 
 export function makeQueryClient() {
@@ -72,6 +77,29 @@ export const useIouPerson = (id: string | undefined) =>
   useQuery({ queryKey: keys.iouPerson(id ?? ""), queryFn: () => api.iouPerson(id!), enabled: !!id });
 export const useIouSummary = () => useQuery({ queryKey: keys.iouSummary, queryFn: api.iouSummary });
 
+export const usePots = () => useQuery({ queryKey: keys.pots, queryFn: api.pots });
+export const usePot = (id: string | undefined) =>
+  useQuery({ queryKey: keys.pot(id ?? ""), queryFn: () => api.pot(id!), enabled: !!id });
+export const useSavingsSummary = () => useQuery({ queryKey: keys.savingsSummary, queryFn: api.savingsSummary });
+/** The one open cash plan, or null. */
+export const useOpenPlan = () =>
+  useQuery({ queryKey: keys.openPlan, queryFn: async () => (await api.plans(true))[0] ?? null });
+export const usePastPlans = (enabled = true) =>
+  useQuery({ queryKey: keys.pastPlans, queryFn: async () => (await api.plans(false)), enabled });
+
+/** Open "To pay" items across everyone, for the plan's chips. */
+export function useToPayItems() {
+  const people = useIouPeople();
+  const owing = (people.data ?? []).filter((p) => toNumber(p.you_give) > 0);
+  const results = useQueries({
+    queries: owing.map((p) => ({ queryKey: keys.iouPerson(p.id), queryFn: () => api.iouPerson(p.id) })),
+  });
+  const items = results.flatMap((r) => (r.data as IouPersonDetail | undefined)?.items ?? []).filter((i) => i.direction === "i_owe" && !i.settled);
+  const names = new Map(owing.map((p) => [p.id, p.name]));
+  return items.map((item) => ({ item, personName: names.get(item.person_id) ?? "" }));
+}
+const toNumber = (s: string) => Number(s) || 0;
+
 /** Lookup helper: payment method by id. */
 export function usePaymentMethodMap(): Map<string, PaymentMethod> {
   const { data } = usePaymentMethods();
@@ -96,13 +124,87 @@ function useRefreshAll() {
       qc.invalidateQueries({ queryKey: ["insights"] }),
       qc.invalidateQueries({ queryKey: keys.paymentMethods }),
       qc.invalidateQueries({ queryKey: ["ious"] }), // removing a card clears it from IOU items
+      qc.invalidateQueries({ queryKey: ["plans"] }),
     ]);
 }
 
 /** Every IOU view (people, a person, the Home summary) is derived from the same items, so refresh them together. */
 function useRefreshIous() {
   const qc = useQueryClient();
-  return () => qc.invalidateQueries({ queryKey: ["ious"] });
+  // A repayment can add to a pot, and a To pay item can sit in a plan, so those refresh too.
+  return () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: ["ious"] }),
+      qc.invalidateQueries({ queryKey: ["savings"] }),
+      qc.invalidateQueries({ queryKey: ["plans"] }),
+    ]);
+}
+
+/** Pots, their lent-out rows and the plans that point at them all come from the same data. */
+function useRefreshSavings() {
+  const qc = useQueryClient();
+  return () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: ["savings"] }),
+      qc.invalidateQueries({ queryKey: ["ious"] }),
+      qc.invalidateQueries({ queryKey: ["plans"] }),
+    ]);
+}
+
+export function useSavePot() {
+  const refresh = useRefreshSavings();
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: string; body: PotIn | PotPatch }) =>
+      id ? api.updatePot(id, body as PotPatch) : api.createPot(body as PotIn),
+    onSuccess: refresh,
+  });
+}
+export function useDeletePot() {
+  const refresh = useRefreshSavings();
+  return useMutation({ mutationFn: (id: string) => api.deletePot(id), onSuccess: refresh });
+}
+export function useAddPotEntry() {
+  const refresh = useRefreshSavings();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: { amount: string; happened_on: string; note?: string | null } }) => api.addPotEntry(id, body),
+    onSuccess: refresh,
+  });
+}
+export function useSetPotBalance() {
+  const refresh = useRefreshSavings();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: { balance: string; happened_on: string } }) => api.setPotBalance(id, body),
+    onSuccess: refresh,
+  });
+}
+export function useDeletePotEntry() {
+  const refresh = useRefreshSavings();
+  return useMutation({ mutationFn: (id: string) => api.deletePotEntry(id), onSuccess: refresh });
+}
+
+export function useCreatePlan() {
+  const refresh = useRefreshSavings();
+  return useMutation({ mutationFn: (body: PlanIn) => api.createPlan(body), onSuccess: refresh });
+}
+export function useUpdatePlan() {
+  const refresh = useRefreshSavings();
+  return useMutation({ mutationFn: ({ id, body }: { id: string; body: PlanPatch }) => api.updatePlan(id, body), onSuccess: refresh });
+}
+export function useReplacePlanLines() {
+  const refresh = useRefreshSavings();
+  return useMutation({ mutationFn: ({ id, lines }: { id: string; lines: PlanLineIn[] }) => api.replacePlanLines(id, lines), onSuccess: refresh });
+}
+export function useDeletePlan() {
+  const refresh = useRefreshSavings();
+  return useMutation({ mutationFn: (id: string) => api.deletePlan(id), onSuccess: refresh });
+}
+/** Tick (with a date) or untick a plan line. Ticking can write a pot entry or a repayment, so everything refreshes. */
+export function useTickPlanLine() {
+  const refresh = useRefreshSavings();
+  return useMutation({
+    mutationFn: ({ lineId, on }: { lineId: string; on: string | null }) => (on ? api.tickPlanLine(lineId, on) : api.untickPlanLine(lineId)),
+    onSuccess: refresh,
+  });
 }
 
 export function useSaveIouItem() {

@@ -4,7 +4,7 @@
 // against the mocks as against the real API. Money is worked out in paise.
 import type { IouItem, IouItemIn, IouItemPatch, IouPerson, IouPersonDetail, IouRepaymentIn, IouSummary } from "../api/types";
 import { toIso, today } from "../lib/format";
-import { db, uuid, type StoredIouItem } from "./db";
+import { db, nextSeq, uuid, type StoredIouItem } from "./db";
 
 export type Result<T> = { ok: true; value: T } | { ok: false; status: number; detail: unknown };
 const good = <T,>(value: T): Result<T> => ({ ok: true, value });
@@ -79,6 +79,14 @@ export function summary(): IouSummary {
   return { you_get: fromPaise(sum("you_get")), you_give: fromPaise(sum("you_give")) };
 }
 
+/** Removes repayments and, like the backend's cascade, the pot entries they wrote. */
+function dropRepayments(match: (r: (typeof db.iouRepayments)[number]) => boolean) {
+  const gone = new Set(db.iouRepayments.filter(match).map((r) => r.id));
+  db.iouRepayments = db.iouRepayments.filter((r) => !gone.has(r.id));
+  db.potEntries = db.potEntries.filter((e) => !e.iou_repayment_id || !gone.has(e.iou_repayment_id));
+  for (const l of db.planLines) if (l.iou_repayment_id && gone.has(l.iou_repayment_id)) l.iou_repayment_id = null;
+}
+
 // ---------- people ----------
 
 export function createPerson(body: { name?: string; note?: string | null }): Result<IouPerson> {
@@ -107,7 +115,7 @@ export function patchPerson(id: string, body: { name?: string; note?: string | n
 export function deletePerson(id: string): Result<{ deleted_items: number }> {
   if (!db.iouPeople.some((p) => p.id === id)) return bad(404, "Not found");
   const gone = new Set(db.iouItems.filter((i) => i.person_id === id).map((i) => i.id));
-  db.iouRepayments = db.iouRepayments.filter((r) => !gone.has(r.item_id));
+  dropRepayments((r) => gone.has(r.item_id));
   db.iouItems = db.iouItems.filter((i) => i.person_id !== id);
   db.iouPeople = db.iouPeople.filter((p) => p.id !== id);
   return good({ deleted_items: gone.size });
@@ -119,6 +127,8 @@ function checkItemFields(b: IouItemPatch): Result<never> | null {
   if (b.direction !== undefined && b.direction !== "they_owe" && b.direction !== "i_owe") return invalid("direction", "is not valid");
   if (b.title !== undefined && (b.title.trim().length < 1 || b.title.trim().length > 80)) return invalid("title", "must be 1–80 characters");
   if (b.amount !== undefined && !(Number(b.amount) > 0)) return invalid("amount", "must be greater than 0");
+  if (b.savings_pot_id && !db.pots.some((p) => p.id === b.savings_pot_id)) return invalid("savings_pot_id", "unknown pot");
+  if (b.savings_pot_id && b.direction !== undefined && b.direction !== "they_owe") return invalid("savings_pot_id", "only a To collect item can go to a pot");
   if (b.destination && b.destination.length > 80) return invalid("destination", "must be at most 80 characters");
   if (b.payment_method_id && !db.paymentMethods.some((p) => p.id === b.payment_method_id)) return invalid("payment_method_id", "unknown payment method");
   return null;
@@ -126,6 +136,7 @@ function checkItemFields(b: IouItemPatch): Result<never> | null {
 
 export function createItem(body: IouItemIn): Result<IouItem> {
   if (!!body.person_id === !!body.person_name) return invalid("person_id", "send exactly one of person_id or person_name");
+  if (body.savings_pot_id && body.direction !== "they_owe") return invalid("savings_pot_id", "only a To collect item can go to a pot");
   if (!body.happened_on) return invalid("happened_on", "Field required");
   if (body.title === undefined) return invalid("title", "Field required");
   if (body.amount === undefined) return invalid("amount", "Field required");
@@ -153,6 +164,7 @@ export function createItem(body: IouItemIn): Result<IouItem> {
     due_on: body.due_on || null,
     payment_method_id: body.payment_method_id || null,
     destination: body.destination?.trim() || null,
+    savings_pot_id: body.savings_pot_id || null,
   };
   db.iouItems.push(item);
   return good(itemOut(item));
@@ -163,6 +175,10 @@ export function patchItem(id: string, body: IouItemPatch): Result<IouItem> {
   if (!it) return bad(404, "Not found");
   const err = checkItemFields(body);
   if (err) return err;
+  // A linked item can't become "To pay", and a "To pay" item can't be linked.
+  const nextDir = body.direction ?? it.direction;
+  const nextPot = body.savings_pot_id !== undefined ? body.savings_pot_id || null : it.savings_pot_id;
+  if (nextPot && nextDir !== "they_owe") return invalid("savings_pot_id", "only a To collect item can go to a pot");
   if (body.amount !== undefined) {
     const repaid = db.iouRepayments.filter((r) => r.item_id === id).reduce((a, r) => a + toPaise(r.amount), 0);
     if (toPaise(body.amount) < repaid) return invalid("amount", "can't be less than what has been paid back");
@@ -174,12 +190,13 @@ export function patchItem(id: string, body: IouItemPatch): Result<IouItem> {
   if (body.due_on !== undefined) it.due_on = body.due_on || null;
   if (body.payment_method_id !== undefined) it.payment_method_id = body.payment_method_id || null;
   if (body.destination !== undefined) it.destination = body.destination?.trim() || null;
+  if (body.savings_pot_id !== undefined) it.savings_pot_id = body.savings_pot_id || null;
   return good(itemOut(it));
 }
 
 export function deleteItem(id: string): Result<null> {
   if (!db.iouItems.some((i) => i.id === id)) return bad(404, "Not found");
-  db.iouRepayments = db.iouRepayments.filter((r) => r.item_id !== id);
+  dropRepayments((r) => r.item_id === id);
   db.iouItems = db.iouItems.filter((i) => i.id !== id);
   return good(null);
 }
@@ -194,14 +211,27 @@ export function addRepayment(itemId: string, body: IouRepaymentIn): Result<IouIt
   const { remaining, settled } = itemOut(it);
   if (settled) return bad(422, "This one is already settled");
   if (toPaise(body.amount) > toPaise(remaining)) return bad(422, "That's more than what remains");
-  db.iouRepayments.push({ id: uuid(), item_id: itemId, amount: fromPaise(toPaise(body.amount)), paid_on: body.paid_on, note: body.note?.trim() || null });
+  recordRepayment(it, body.amount, body.paid_on, body.note?.trim() || null, body.to_pot !== false);
   return good(itemOut(it));
+}
+
+/** Writes the repayment and, for an item linked to a pot (unless `toPot` is false), the matching pot entry. Returns the repayment id. */
+export function recordRepayment(it: StoredIouItem, amount: string | number, paidOn: string, note: string | null, toPot: boolean): string {
+  const id = uuid();
+  db.iouRepayments.push({ id, item_id: it.id, amount: fromPaise(toPaise(amount)), paid_on: paidOn, note });
+  if (toPot && it.savings_pot_id && db.pots.some((p) => p.id === it.savings_pot_id)) {
+    db.potEntries.push({
+      id: uuid(), pot_id: it.savings_pot_id, amount: fromPaise(toPaise(amount)), happened_on: paidOn,
+      note: null, iou_repayment_id: id, plan_line_id: null, seq: nextSeq(),
+    });
+  }
+  return id;
 }
 
 export function deleteRepayment(id: string): Result<IouItem> {
   const r = db.iouRepayments.find((x) => x.id === id);
   if (!r) return bad(404, "Not found");
-  db.iouRepayments = db.iouRepayments.filter((x) => x.id !== id);
+  dropRepayments((x) => x.id === id);
   return good(itemOut(db.iouItems.find((i) => i.id === r.item_id)!));
 }
 
@@ -214,6 +244,7 @@ export function resetIous() {
   db.iouPeople = [];
   db.iouItems = [];
   db.iouRepayments = [];
+  db.potEntries = db.potEntries.filter((e) => !e.iou_repayment_id);
   const add = (name: string, title: string, amount: string, ago: number, extra: Partial<StoredIouItem> = {}) => {
     const r = createItem({ person_name: name, direction: "they_owe", title, amount, happened_on: daysFromNow(-ago), ...extra });
     if (!r.ok) throw new Error("bad seed");

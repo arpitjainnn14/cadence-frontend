@@ -11,6 +11,7 @@ const pm = (type: PaymentMethod["type"], name: string): PaymentMethod => ({
   display_name: name,
   has_image: false,
   is_active: true,
+  balance: null,
   color: null,
 });
 

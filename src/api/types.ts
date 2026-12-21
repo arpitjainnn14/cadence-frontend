@@ -48,6 +48,8 @@ export interface PaymentMethod {
   is_active: boolean;
   /** "#RRGGBB" chosen in Add card, or null = the frontend picks a colour. */
   color: string | null;
+  /** Gift cards only: what is left on the card, typed in by the owner. Null for everything else. */
+  balance: string | null;
 }
 
 export interface MerchantResolve {
@@ -187,6 +189,8 @@ export interface IouItem {
   payment_method_id: string | null;
   /** "Goes to", e.g. "Slice Atoms (emergency fund)". */
   destination: string | null;
+  /** The pot this "To collect" item returns to, or null (then `destination` is free text). */
+  savings_pot_id: string | null;
   /** Oldest first. */
   repayments: IouRepayment[];
 }
@@ -212,6 +216,8 @@ export interface IouItemIn {
   due_on?: string | null;
   payment_method_id?: string | null;
   destination?: string | null;
+  /** Only for "To collect"; null clears the link. */
+  savings_pot_id?: string | null;
 }
 
 /** PATCH /api/ious/items/{id}: only what changed. */
@@ -221,4 +227,112 @@ export interface IouRepaymentIn {
   amount: string;
   paid_on: string;
   note?: string | null;
+  /** Add the money to the item's pot too (default true; ignored when the item has no pot). */
+  to_pot?: boolean;
+}
+
+// ---------- Savings pots and cash plans (₹ only; amounts are 2-dp strings) ----------
+
+export interface PotLentItem {
+  iou_item_id: string;
+  person_name: string;
+  title: string;
+  remaining: string;
+}
+
+export interface Pot {
+  id: string;
+  name: string;
+  /** Where the money sits, e.g. "Slice Atoms". */
+  place: string | null;
+  /** "#rrggbb"; null = the app picks a pastel. */
+  color: string | null;
+  target: string | null;
+  note: string | null;
+  /** Σ entries. */
+  balance: string;
+  /** Σ remaining of open To collect items linked to this pot. */
+  lent_out: string;
+  /** balance + lent_out. */
+  total: string;
+  /** total / target, or null with no target. */
+  progress: number | null;
+  lent_items: PotLentItem[];
+}
+
+export interface PotEntry {
+  id: string;
+  /** Signed: + in, − out. */
+  amount: string;
+  happened_on: string;
+  note: string | null;
+  source: "manual" | "iou" | "plan";
+}
+
+export interface PotDetail extends Pot {
+  /** Newest first. */
+  entries: PotEntry[];
+}
+
+export interface PotIn {
+  name: string;
+  place?: string | null;
+  color?: string | null;
+  target?: string | null;
+  note?: string | null;
+  opening_balance?: string | null;
+}
+
+export type PotPatch = Partial<Omit<PotIn, "opening_balance">> & { sort?: number; archived?: boolean };
+
+export interface SavingsSummary {
+  saved: string;
+  returning: string;
+}
+
+export type PlanKind = "card" | "pot" | "iou" | "other";
+
+export interface PlanLine {
+  id: string;
+  kind: PlanKind;
+  ref_id: string | null;
+  /** A snapshot taken when the line was added; it never follows renames. */
+  label: string;
+  amount: string;
+  done: boolean;
+}
+
+export interface Plan {
+  id: string;
+  title: string;
+  available: string;
+  made_on: string;
+  closed: boolean;
+  /** Σ lines. */
+  planned: string;
+  /** available − planned; negative when over. */
+  left: string;
+  /** Σ ticked lines. */
+  done: string;
+  lines: PlanLine[];
+}
+
+export interface PlanLineIn {
+  id?: string;
+  kind: PlanKind;
+  ref_id?: string | null;
+  label?: string | null;
+  amount: string;
+}
+
+export interface PlanIn {
+  available: string;
+  title?: string | null;
+  lines?: PlanLineIn[];
+}
+
+export interface PlanPatch {
+  title?: string;
+  available?: string;
+  closed?: boolean;
 }

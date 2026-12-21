@@ -1,7 +1,7 @@
 // In-memory fake database for the mock API. Mirrors the backend's seed data
 // (11 cards + 3 UPI apps) and a realistic set of subscriptions whose renewal
 // dates are relative to *today*, so the app always looks lived-in.
-import type { BillingCycle, IouItem, IouRepayment, Category, Currency, PaymentMethod, Status, Subscription, SubscriptionIn } from "../api/types";
+import type { BillingCycle, IouItem, IouRepayment, PlanKind, Category, Currency, PaymentMethod, Status, Subscription, SubscriptionIn } from "../api/types";
 import { CYCLES, addMonths, nextRenewal } from "../lib/cycles";
 import { toIso, today } from "../lib/format";
 
@@ -13,6 +13,9 @@ export function displayName(bank: string | null, name: string): string {
 }
 
 let seq = 0;
+let order = 0;
+/** Ever-increasing counter, to keep insertion order for rows that share a date. */
+export const nextSeq = () => ++order;
 export const uuid = () => crypto.randomUUID?.() ?? `id-${Date.now()}-${++seq}`;
 
 const pm = (
@@ -30,6 +33,7 @@ const pm = (
   has_image: false,
   is_active: true,
   color: null,
+  balance: type === "gift_card" ? "1200.00" : null,
 });
 
 export const db = {
@@ -62,7 +66,53 @@ export const db = {
   iouPeople: [] as StoredIouPerson[],
   iouItems: [] as StoredIouItem[],
   iouRepayments: [] as StoredIouRepayment[],
+  // Savings pots and cash plans (see savingsDb.ts).
+  pots: [] as StoredPot[],
+  potEntries: [] as StoredPotEntry[],
+  plans: [] as StoredPlan[],
+  planLines: [] as StoredPlanLine[],
 };
+
+export interface StoredPot {
+  id: string;
+  name: string;
+  place: string | null;
+  color: string | null;
+  target: string | null;
+  note: string | null;
+  sort: number;
+  archived: boolean;
+}
+export interface StoredPotEntry {
+  id: string;
+  pot_id: string;
+  amount: string;
+  happened_on: string;
+  note: string | null;
+  iou_repayment_id: string | null;
+  plan_line_id: string | null;
+  /** Insertion order, to break ties between entries on the same day. */
+  seq: number;
+}
+export interface StoredPlan {
+  id: string;
+  title: string;
+  available: string;
+  made_on: string;
+  closed: boolean;
+  seq: number;
+}
+export interface StoredPlanLine {
+  id: string;
+  plan_id: string;
+  kind: PlanKind;
+  ref_id: string | null;
+  label: string;
+  amount: string;
+  done_on: string | null;
+  sort: number;
+  iou_repayment_id: string | null;
+}
 
 export interface StoredIouPerson {
   id: string;

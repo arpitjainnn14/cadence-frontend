@@ -11,6 +11,7 @@ const pm = (id: string, display_name: string, network: PaymentMethod["network"])
   display_name,
   has_image: false,
   is_active: true,
+  balance: null,
   color: null,
 });
 
