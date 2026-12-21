@@ -81,37 +81,41 @@
     from { opacity: 0; transform: translate(-50%, 16px); }
     to { opacity: 1; transform: translate(-50%, 0); }
   }
-  /* Login screen */
-  @keyframes logoIn {
-    from { opacity: 0; transform: scale(0.8); }
-    to { opacity: 1; transform: none; }
-  }
-  @keyframes shake {
-    10%, 90% { transform: translateX(-1px); }
-    20%, 80% { transform: translateX(3px); }
-    30%, 50%, 70% { transform: translateX(-6px); }
-    40%, 60% { transform: translateX(6px); }
-  }
-  @keyframes spin {
-    to { transform: rotate(360deg); }
-  }
-  /* Splash: card pastels drifting inside the liquid-glass greeting (components/ui/liquid-text.tsx). */
-  @keyframes lqDriftA {
-    from { transform: translate(-40px, -10px) scale(1); }
-    to { transform: translate(60px, 20px) scale(1.25); }
-  }
-  @keyframes lqDriftB {
-    from { transform: translate(30px, 10px) scale(1.1); }
-    to { transform: translate(-80px, 25px) scale(0.85); }
-  }
-  @keyframes lqDriftC {
-    from { transform: translate(-30px, 0) scale(0.9); }
-    to { transform: translate(70px, -40px) scale(1.2); }
-  }
-  @keyframes shrink {
-    from { transform: scaleX(1); }
-    to { transform: scaleX(0); }
-  }
+}
+
+/* Keyframes used from inline styles (not through an --animate-* utility).
+   Tailwind only emits @theme keyframes that an --animate-* variable uses, so
+   these live outside @theme, or they would be missing from the CSS. */
+/* Login screen */
+@keyframes logoIn {
+  from { opacity: 0; transform: scale(0.8); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes shake {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(3px); }
+  30%, 50%, 70% { transform: translateX(-6px); }
+  40%, 60% { transform: translateX(6px); }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+/* Splash: card pastels drifting inside the liquid-glass greeting (components/ui/liquid-text.tsx). */
+@keyframes lqDriftA {
+  from { transform: translate(-40px, -10px) scale(1); }
+  to { transform: translate(60px, 20px) scale(1.25); }
+}
+@keyframes lqDriftB {
+  from { transform: translate(30px, 10px) scale(1.1); }
+  to { transform: translate(-80px, 25px) scale(0.85); }
+}
+@keyframes lqDriftC {
+  from { transform: translate(-30px, 0) scale(0.9); }
+  to { transform: translate(70px, -40px) scale(1.2); }
+}
+@keyframes shrink {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
 }
 
 /*
