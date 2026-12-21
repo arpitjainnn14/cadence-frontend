@@ -130,7 +130,7 @@ export const PillNavigation: React.FC<PillNavigationProps> = ({
       {/* 1. Main Segmented Control Bar */}
       <div
         role="tablist"
-        className="inline-flex items-center rounded-full border border-[#1F1F1F] bg-[#050505] p-1 shadow-inner"
+        className="inline-flex items-center rounded-full border border-hair2 bg-s1 p-1 shadow-inner"
       >
         {items.map((item) => {
           const active = item.id === activeId;
@@ -147,19 +147,19 @@ export const PillNavigation: React.FC<PillNavigationProps> = ({
               whileTap={reducedMotion ? undefined : { scale: 0.96 }}
               onClick={() => selectMain(item.id)}
               className={cn(
-                'focus-ring relative flex min-h-8 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer',
-                active ? 'text-[#050505] font-semibold' : 'text-[#A1A1A1] hover:text-[#FAFAFA]'
+                'focus-ring relative flex min-h-10 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition-colors cursor-pointer',
+                active ? 'text-invfg font-semibold' : 'text-fg2 hover:text-fg'
               )}
             >
               {active && !reducedMotion && (
                 <m.span
                   layoutId="easyui-pill-main-indicator"
                   transition={motionTransitions.springMorph}
-                  className="absolute inset-0 rounded-full bg-[#FAFAFA] shadow-[0_2px_8px_rgba(0,0,0,0.35)]"
+                  className="absolute inset-0 rounded-full bg-inv shadow-[0_2px_8px_rgba(0,0,0,0.25)]"
                 />
               )}
               {active && reducedMotion && (
-                <span className="absolute inset-0 rounded-full bg-[#FAFAFA]" />
+                <span className="absolute inset-0 rounded-full bg-inv" />
               )}
 
               <span className="relative z-10">{item.label}</span>
@@ -168,7 +168,7 @@ export const PillNavigation: React.FC<PillNavigationProps> = ({
                 <ChevronDown
                   className={cn(
                     'relative z-10 h-3 w-3 transition-transform duration-200',
-                    active ? 'text-[#050505]' : 'text-[#6B6B6B]',
+                    active ? 'text-invfg' : 'text-fg3',
                     active && submenuOpen && 'rotate-180'
                   )}
                 />
@@ -190,7 +190,7 @@ export const PillNavigation: React.FC<PillNavigationProps> = ({
             transition={motionTransitions.springGentle}
             role="menu"
             aria-label={`${activeItem.label} submenu`}
-            className="inline-flex items-center gap-1 rounded-full border border-[#171717] bg-[#0B0B0B]/90 backdrop-blur-md p-1 shadow-[0_8px_20px_rgba(0,0,0,0.35)]"
+            className="inline-flex items-center gap-1 rounded-full border border-hair2 bg-s1/90 backdrop-blur-md p-1 shadow-[0_8px_20px_rgba(0,0,0,0.2)]"
           >
             {(activeItem.children || []).map((subItem) => {
               const isSubActive = subItem.id === activeSubId;
@@ -204,19 +204,19 @@ export const PillNavigation: React.FC<PillNavigationProps> = ({
                   whileTap={reducedMotion ? undefined : { scale: 0.95 }}
                   onClick={() => selectSub(subItem.id)}
                   className={cn(
-                    'focus-ring relative flex min-h-7 items-center rounded-full px-3 py-1 text-[11px] font-medium transition-colors cursor-pointer',
-                    isSubActive ? 'text-[#FAFAFA] font-semibold' : 'text-[#525252] hover:text-[#D4D4D4]'
+                    'focus-ring relative flex min-h-10 items-center rounded-full px-4 py-1 text-[11px] font-medium transition-colors cursor-pointer',
+                    isSubActive ? 'text-fg font-semibold' : 'text-fg2 hover:text-fg'
                   )}
                 >
                   {isSubActive && !reducedMotion && (
                     <m.span
                       layoutId="easyui-pill-sub-indicator"
                       transition={motionTransitions.springMorph}
-                      className="absolute inset-0 rounded-full bg-[#2E2E2E] border border-[#404040] shadow-xs"
+                      className="absolute inset-0 rounded-full bg-s3 border border-hair2 shadow-xs"
                     />
                   )}
                   {isSubActive && reducedMotion && (
-                    <span className="absolute inset-0 rounded-full bg-[#2E2E2E] border border-[#404040]" />
+                    <span className="absolute inset-0 rounded-full bg-s3 border border-hair2" />
                   )}
 
                   <span className="relative z-10">{subItem.label}</span>

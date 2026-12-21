@@ -102,7 +102,7 @@ function Dock() {
       <nav
         aria-label="Main"
         // Liquid glass (index.css): frosted body, specular rim, depth.
-        className="liquid-glass pointer-events-auto relative h-[60px] max-w-[320px] flex-1 rounded-[30px] p-[5px]"
+        className="liquid-glass pointer-events-auto relative h-[60px] max-w-[320px] flex-1 rounded-[30px] p-[5px] [--lg-tint:var(--lg-tint-dock)]"
       >
         <DockTabs index={ti} onPick={(i) => navigate(TABS[i].to)} />
       </nav>

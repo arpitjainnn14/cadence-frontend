@@ -176,12 +176,21 @@ export function DonutChart({
   const S = semi ? -Math.PI / 2 : 0;
   const A = semi ? Math.PI : Math.PI * 2;
   const pad = 3.5 / r + thickness / 2 / r; // arc gap + round cap
+  // Cadence: tiny slices get a minimum arc (gap + round caps + a little line) so they
+  // don't collapse into overlapping dots; the bigger slices give up the difference.
+  const minSpan = 2 * pad + 0.05;
+  const fr = items.map((it) => (it.off || total === 0 ? 0 : Math.max(0, it.value) / total));
+  const small = fr.map((f) => f > 0 && f * A < minSpan);
+  const smallSum = small.filter(Boolean).length * minSpan;
+  const bigSum = fr.reduce((t, f, i) => (small[i] || f === 0 ? t : t + f), 0);
+  const bigScale = bigSum > 0 && smallSum < A ? (A - smallSum) / (A * bigSum) : 1;
+  const spans = fr.map((f, i) => (f === 0 ? 0 : small[i] ? minSpan : f * A * bigScale));
   let acc = 0;
-  const segs = items.map((it) => {
-    const f = it.off || total === 0 ? 0 : Math.max(0, it.value) / total;
-    const a0 = S + acc * A;
-    acc += f;
-    const a1 = S + acc * A;
+  const segs = items.map((it, i) => {
+    const f = fr[i];
+    const a0 = S + acc;
+    acc += spans[i];
+    const a1 = S + acc;
     const room = a1 - a0 - 2 * pad;
     const mid = (a0 + a1) / 2;
     return { ...it, f, a0: room > 0 ? a0 + pad : mid, a1: room > 0 ? a1 - pad : mid };

@@ -128,6 +128,7 @@
   /* Liquid glass (see @utility liquid-glass) */
   --lg-tint: rgba(255, 255, 255, 0.05);
   --lg-tint-strong: rgba(255, 255, 255, 0.16);
+  --lg-tint-dock: rgba(255, 255, 255, 0.05);
   --lg-rim-hi: rgba(255, 255, 255, 0.55);
   --lg-rim-lo: rgba(255, 255, 255, 0.1);
   --lg-inner: inset 0 1px 0.5px rgba(255, 255, 255, 0.32), inset 0 -1px 1px rgba(0, 0, 0, 0.3),
@@ -161,6 +162,7 @@
   --menu: 0 0 0 1px var(--color-hair2), 0 18px 40px -12px rgba(0, 0, 0, 0.18);
   --logo-dot: #c76a1e; /* logo 1b, light */
   --lg-tint: rgba(255, 255, 255, 0.42);
+  --lg-tint-dock: rgba(250, 250, 248, 0.9);
   --lg-tint-strong: rgba(255, 255, 255, 0.92);
   --lg-rim-hi: rgba(255, 255, 255, 1);
   --lg-rim-lo: rgba(255, 255, 255, 0.35);
