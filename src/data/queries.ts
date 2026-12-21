@@ -110,14 +110,21 @@ export function useAddCard() {
 }
 
 /**
- * No hook-level onSuccess: React Query awaits that before the caller's own
- * onSuccess, so refreshing here would show "not available" on the removed
- * card's screen first. The caller navigates away, then calls `refresh()`.
+ * Drops the method from the cached list at once, then refreshes in the
+ * background without awaiting: React Query awaits a returned promise before the
+ * caller's onSuccess, which would hold navigation behind the refetches. Doing it
+ * here (not in the caller) keeps the refresh running even if the screen unmounted.
  */
 export function useRemoveCard() {
+  const qc = useQueryClient();
   const refresh = useRefreshAll();
-  const mutation = useMutation({ mutationFn: (id: string) => api.removePaymentMethod(id) });
-  return Object.assign(mutation, { refresh });
+  return useMutation({
+    mutationFn: (id: string) => api.removePaymentMethod(id),
+    onSuccess: (_res, id) => {
+      qc.setQueryData<PaymentMethod[]>(keys.paymentMethods, (old) => old?.filter((p) => p.id !== id));
+      refresh().catch(() => {});
+    },
+  });
 }
 
 export function useUpdateCard() {
