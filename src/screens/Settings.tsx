@@ -14,12 +14,14 @@ import { setTheme, useTheme, type Theme } from "../ui/theme";
 import { useUi } from "../ui/UiContext";
 import { APP_NAME, AppTile, TAGLINE } from "../brand";
 import { MadeBy } from "../components/MadeBy";
+import { BadgesCard } from "../components/Badges";
 
 export function Settings() {
   return (
     <div className="flex max-w-[560px] animate-screen-in flex-col gap-5">
       <ScreenHeader eyebrow={APP_NAME} title="Settings" />
       <BudgetSection />
+      <BadgesCard />
       <AppearanceSection />
       <NotificationsSection />
       <PasswordSection />

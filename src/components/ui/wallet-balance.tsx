@@ -9,6 +9,7 @@
 //   noise tile made once (no live SVG filter), the shadows are a box-shadow
 //   and a gradient (no CSS filters), and the squish only scales the pouch
 //   layers instead of rebuilding them.
+// - GrainPattern is exported for the sign-in wallet (components/LoginWallet.tsx)
 // - more motion: cards rise out of the pouch on first show, lift on hover and
 //   press, tuck in with a little bounce while the pouch squishes, and amounts
 //   count up when revealed. All of it is skipped with "reduce motion".
@@ -114,7 +115,7 @@ function noiseTile(): string {
   return noiseUrl;
 }
 
-function GrainPattern({ id }: { id: string }) {
+export function GrainPattern({ id }: { id: string }) {
   return (
     <pattern id={id} patternUnits="userSpaceOnUse" width={128} height={128}>
       <image href={noiseTile()} width={128} height={128} />

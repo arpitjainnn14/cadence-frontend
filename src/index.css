@@ -81,37 +81,47 @@
     from { opacity: 0; transform: translate(-50%, 16px); }
     to { opacity: 1; transform: translate(-50%, 0); }
   }
-  /* Login screen */
-  @keyframes logoIn {
-    from { opacity: 0; transform: scale(0.8); }
-    to { opacity: 1; transform: none; }
-  }
-  @keyframes shake {
-    10%, 90% { transform: translateX(-1px); }
-    20%, 80% { transform: translateX(3px); }
-    30%, 50%, 70% { transform: translateX(-6px); }
-    40%, 60% { transform: translateX(6px); }
-  }
-  @keyframes spin {
-    to { transform: rotate(360deg); }
-  }
-  /* Splash: pastel blobs drifting gently around their spots behind the glass pane. */
-  @keyframes driftA {
-    0% { transform: translate(-50%, -50%) scale(1); }
-    100% { transform: translate(-20%, -75%) scale(1.15); }
-  }
-  @keyframes driftB {
-    0% { transform: translate(-50%, -50%) scale(1.05); }
-    100% { transform: translate(-80%, -30%) scale(0.9); }
-  }
-  @keyframes driftC {
-    0% { transform: translate(-50%, -50%) scale(0.95); }
-    100% { transform: translate(-30%, -25%) scale(1.15); }
-  }
-  @keyframes shrink {
-    from { transform: scaleX(1); }
-    to { transform: scaleX(0); }
-  }
+}
+
+/* Keyframes used from inline styles (not through an --animate-* utility).
+   Tailwind only emits @theme keyframes that an --animate-* variable uses, so
+   these live outside @theme, or they would be missing from the CSS. */
+/* Login screen */
+@keyframes logoIn {
+  from { opacity: 0; transform: scale(0.8); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes shake {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(3px); }
+  30%, 50%, 70% { transform: translateX(-6px); }
+  40%, 60% { transform: translateX(6px); }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+/* Splash: card pastels drifting inside the liquid-glass greeting (components/ui/liquid-text.tsx). */
+@keyframes lqDriftA {
+  from { transform: translate(-40px, -10px) scale(1); }
+  to { transform: translate(60px, 20px) scale(1.25); }
+}
+@keyframes lqDriftB {
+  from { transform: translate(30px, 10px) scale(1.1); }
+  to { transform: translate(-80px, 25px) scale(0.85); }
+}
+@keyframes lqDriftC {
+  from { transform: translate(-30px, 0) scale(0.9); }
+  to { transform: translate(70px, -40px) scale(1.2); }
+}
+/* Streak chip's flame (components/StreakChip.tsx). */
+@keyframes flicker {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  30% { transform: scale(1.08, 0.94) rotate(-4deg); }
+  60% { transform: scale(0.95, 1.07) rotate(3deg); }
+}
+@keyframes shrink {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
 }
 
 /*
@@ -134,6 +144,15 @@
   --lg-inner: inset 0 1px 0.5px rgba(255, 255, 255, 0.32), inset 0 -1px 1px rgba(0, 0, 0, 0.3),
     inset 0 0 20px rgba(255, 255, 255, 0.05);
   --lg-drop: 0 18px 40px -14px rgba(0, 0, 0, 0.75), 0 2px 6px rgba(0, 0, 0, 0.3);
+  /* Liquid-glass lettering (components/ui/liquid-text.tsx) */
+  --lq-1: #9db6f5;
+  --lq-2: #f4a3ad;
+  --lq-3: #8fdcc6;
+  --lq-4: #f6cf86;
+  --lq-tint: rgba(255, 255, 255, 0.22);
+  --lq-rim: rgba(255, 255, 255, 0.75);
+  --lq-shade: rgba(0, 0, 0, 0.28);
+  --lq-shadow: rgba(190, 200, 255, 0.22);
   color-scheme: dark;
 }
 
@@ -169,6 +188,14 @@
   --lg-inner: inset 0 1px 0.5px rgba(255, 255, 255, 0.95), inset 0 -1px 1px rgba(0, 0, 0, 0.06),
     inset 0 0 20px rgba(255, 255, 255, 0.4);
   --lg-drop: 0 18px 40px -16px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.08);
+  --lq-1: #6f8ee8;
+  --lq-2: #ea7486;
+  --lq-3: #4fbf9f;
+  --lq-4: #f0a940;
+  --lq-tint: rgba(120, 130, 170, 0.18);
+  --lq-rim: rgba(255, 255, 255, 0.95);
+  --lq-shade: rgba(30, 30, 70, 0.28);
+  --lq-shadow: rgba(40, 50, 90, 0.2);
   color-scheme: light;
 }
 

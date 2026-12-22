@@ -20,6 +20,7 @@ import { UiProvider } from "./ui/UiContext";
 import { Loading } from "./components/ScreenHeader";
 import { looksSignedIn } from "./data/startup";
 import { StartupSkeleton } from "./layout/StartupSkeleton";
+import { Welcome } from "./layout/Welcome";
 
 // Insights (and its animated donut chart) is downloaded only when you open it,
 // which keeps the first load of the app smaller.
@@ -52,6 +53,8 @@ function Screens({ me, pending }: { me: Me | null | undefined; pending: boolean 
 
   return (
     <UiProvider>
+      {/* "Good evening, …" after signing in and on the first open of the day. */}
+      <Welcome />
       <BrowserRouter>
         <Routes>
           <Route element={<AppShell />}>
