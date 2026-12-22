@@ -1,15 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { BADGES, mergeEarned, qualifying } from "./badges";
 
-const base = { bestStreak: 1, subscriptions: 0, budget: null, toCollect: "0", people: 0 };
+const base = { subscriptions: 0, budget: null, toCollect: "0", people: 0 };
 
 describe("qualifying", () => {
   it("earns nothing on day one with no data", () => {
     expect(qualifying(base)).toEqual([]);
-  });
-  it("streak badges follow the best streak", () => {
-    expect(qualifying({ ...base, bestStreak: 3 })).toEqual(["streak3"]);
-    expect(qualifying({ ...base, bestStreak: 8 })).toEqual(["streak3", "streak7"]);
   });
   it("needs 5 subscriptions, a budget you're under, and everyone paid back", () => {
     expect(qualifying({ ...base, subscriptions: 5 })).toEqual(["subs5"]);

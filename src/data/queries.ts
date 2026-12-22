@@ -3,7 +3,7 @@
 import { QueryCache, QueryClient, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AuthError } from "../api/client";
 import { api } from "../api/endpoints";
-import type { IouItemIn, IouItemPatch, IouPersonDetail, IouRepaymentIn, Me, PaymentMethod, PlanIn, PlanLineIn, PlanPatch, PotIn, PotPatch, Period, Subscription, SubscriptionIn } from "../api/types";
+import type { IouItemIn, IouItemPatch, IouPersonDetail, IouRepaymentIn, PaymentMethod, PlanIn, PlanLineIn, PlanPatch, PotIn, PotPatch, Period, Subscription, SubscriptionIn } from "../api/types";
 import { paymentLabels } from "../lib/cardStyle";
 import { signOut } from "./signOut";
 
@@ -291,11 +291,10 @@ export function useUpdateCard() {
  */
 export function useLogin() {
   const qc = useQueryClient();
-  const mutation = useMutation({
+  return useMutation({
     mutationFn: ({ email, password }: { email: string; password: string }) => api.login(email, password),
+    onSuccess: (me) => qc.setQueryData(keys.me, me),
   });
-  const enter = (me: Me) => qc.setQueryData(keys.me, me);
-  return Object.assign(mutation, { enter });
 }
 
 /** Returns a function that signs out immediately (see signOut.ts). */

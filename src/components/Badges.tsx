@@ -2,19 +2,15 @@
 // are greyed with how to earn them; the first time one is earned it pops in
 // with a shine (once: it's then remembered as seen). With "reduce motion" the
 // unlock is shown without movement.
-import { CalendarCheck, Flame, HandCoins, Layers, Lock, PiggyBank } from "lucide-react";
+import { HandCoins, Layers, Lock, PiggyBank } from "lucide-react";
 import { m, useReducedMotion } from "framer-motion";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useIouPeople, useIouSummary, useSubscriptions, useSummary } from "../data/queries";
 import { BADGES, loadEarned, loadSeen, mergeEarned, qualifying, saveEarned, saveSeen, type BadgeId } from "../lib/badges";
 import { shortDate, toIso } from "../lib/format";
-import { touchStreak } from "../lib/streak";
-import { StreakChip } from "./StreakChip";
 
 // Each badge in a card pastel (lib/cardStyle.ts): face and ink.
 const LOOK: Record<BadgeId, { icon: ReactNode; bg: string; ink: string }> = {
-  streak3: { icon: <Flame size={20} />, bg: "#f6d59a", ink: "#8a5f17" },
-  streak7: { icon: <CalendarCheck size={20} />, bg: "#f2b1b8", ink: "#8a1622" },
   subs5: { icon: <Layers size={20} />, bg: "#b3c6f2", ink: "#123f8c" },
   budget: { icon: <PiggyBank size={20} />, bg: "#a6dccd", ink: "#0f5248" },
   dues: { icon: <HandCoins size={20} />, bg: "#d1b9f8", ink: "#4a1aa8" },
@@ -26,7 +22,6 @@ export function BadgesCard() {
   const summary = useSummary();
   const ious = useIouSummary();
   const people = useIouPeople();
-  const [streak] = useState(() => touchStreak());
   const loaded = !!subs.data && !!summary.data && !!ious.data && !!people.data;
 
   // Earned badges, with any that qualify now added (and saved).
@@ -34,14 +29,13 @@ export function BadgesCard() {
     const stored = loadEarned();
     if (!loaded) return stored;
     const now = qualifying({
-      bestStreak: streak.best,
       subscriptions: subs.data!.length,
       budget: summary.data!.budget,
       toCollect: ious.data!.you_get,
       people: people.data!.length,
     });
     return mergeEarned(stored, now, toIso(new Date()));
-  }, [loaded, streak.best, subs.data, summary.data, ious.data, people.data]);
+  }, [loaded, subs.data, summary.data, ious.data, people.data]);
   useEffect(() => saveEarned(earned), [earned]);
 
   // Unlock animation for badges earned but not seen yet; remembered as seen afterwards.
@@ -54,7 +48,8 @@ export function BadgesCard() {
     }
   }, [earned, seen]);
 
-  const count = Object.keys(earned).length;
+  // Counted from the list: a device may still remember badges that no longer exist.
+  const count = BADGES.filter((b) => earned[b.id]).length;
 
   return (
     <section className="flex flex-col gap-3.5 rounded-[20px] bg-s1 p-5 shadow-lift">
@@ -62,7 +57,6 @@ export function BadgesCard() {
         <h2 className="m-0 text-base font-semibold tracking-[-0.01em]">
           Badges <span className="font-normal text-fg2 tabular-nums">{count} of {BADGES.length}</span>
         </h2>
-        <StreakChip days={streak.count} />
       </div>
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {BADGES.map((b, i) => {
@@ -114,7 +108,7 @@ export function BadgesCard() {
           );
         })}
       </ul>
-      <p className="m-0 text-[12px] text-fg3">Streaks and badges are kept on this device.</p>
+      <p className="m-0 text-[12px] text-fg3">Badges are kept on this device.</p>
     </section>
   );
 }

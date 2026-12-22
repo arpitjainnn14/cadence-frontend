@@ -1,22 +1,18 @@
 // "Welcome back": a short moment over Home right after you sign in, and on
 // the first open of each day. "Good evening," with your first name in the
-// splash's liquid-glass lettering, then two or three live facts from data the
+// splash's colours, then two or three live facts from data the
 // app already loads (next renewal, Paisa Vasool, budget). It leaves by itself
 // after ~2.4s, or straight away on a tap, Escape or Enter.
 //
 // - The countdown starts once the facts have arrived (or after 1.5s without
 //   them), so on app open it doesn't run out behind the splash.
 // - With "reduce motion" it's the same screen without movement.
-// - Your day streak shows as a flame chip under the name (lib/streak.ts).
 // - First name: /api/auth/me only has the email, so it's the email's first
 //   word ("arpit.jain@…" -> "Arpit").
 import { CalendarClock, Gauge, HandCoins } from "lucide-react";
 import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useIouSummary, useMe, useSummary } from "../data/queries";
-import { LiquidText } from "../components/ui/liquid-text";
-import { StreakChip } from "../components/StreakChip";
-import { touchStreak } from "../lib/streak";
 import { firstName, greeting, markWelcomed, shouldWelcome, welcomeFacts, type FactKind } from "../lib/welcome";
 
 const SHOW_MS = 2400;
@@ -30,18 +26,16 @@ const ICON: Record<FactKind, ReactNode> = {
 };
 
 export function Welcome() {
-  // Opening the app counts towards the day streak (lib/streak.ts), shown as a flame chip.
-  const [streak] = useState(() => touchStreak());
   // Decided once, when Home first mounts.
   const [open, setOpen] = useState(() => shouldWelcome());
   useEffect(() => {
     if (open) markWelcomed();
   }, [open]);
   const close = useCallback(() => setOpen(false), []);
-  return <AnimatePresence>{open && <WelcomeCard key="welcome" extra={<StreakChip days={streak.count} className="mt-1" />} onDone={close} />}</AnimatePresence>;
+  return <AnimatePresence>{open && <WelcomeCard key="welcome" onDone={close} />}</AnimatePresence>;
 }
 
-function WelcomeCard({ onDone, extra }: { onDone: () => void; extra?: ReactNode }) {
+function WelcomeCard({ onDone }: { onDone: () => void }) {
   const reduce = !!useReducedMotion();
   const me = useMe();
   const summary = useSummary();
@@ -104,12 +98,15 @@ function WelcomeCard({ onDone, extra }: { onDone: () => void; extra?: ReactNode 
           {name ? `${hello},` : late ? `${hello}?` : hello}
         </m.p>
         {name && (
-          <m.div className="-mt-1 w-full" {...rise(1)}>
-            <h1 className="sr-only">{late ? `${hello}, ${name}?` : `${hello}, ${name}`}</h1>
-            <LiquidText text={late ? `${name}?` : name} className="mx-auto max-w-full" />
+          <m.div className="w-full" {...rise(1)}>
+            <h1
+              className="mx-auto my-0 w-fit max-w-full bg-clip-text pb-1.5 text-[52px] leading-[1.1] font-bold tracking-[-0.04em] break-words text-transparent"
+              style={{ backgroundImage: "linear-gradient(90deg, var(--hello-1), var(--hello-2) 35%, var(--hello-3) 68%, var(--hello-4))" }}
+            >
+              {late ? `${name}?` : name}
+            </h1>
           </m.div>
         )}
-        {extra && <m.div {...rise(2)}>{extra}</m.div>}
 
         <ul className="m-0 mt-6 flex w-full list-none flex-col gap-2.5 p-0" aria-live="polite">
           <AnimatePresence initial={!reduce}>
@@ -117,7 +114,7 @@ function WelcomeCard({ onDone, extra }: { onDone: () => void; extra?: ReactNode 
               <m.li
                 key={f.kind}
                 className="flex min-h-12 items-center gap-3 rounded-[16px] bg-s1 px-4 py-3 text-left text-[15px] font-medium text-fg shadow-lift"
-                {...rise(3 + i)}
+                {...rise(2 + i)}
               >
                 <span
                   className={`grid h-8 w-8 flex-none place-items-center rounded-full ${

@@ -1,9 +1,9 @@
 // Badges you can earn, shown in Settings. Earned badges are kept for good
-// (in localStorage, like the streak), even if the reason later goes away,
+// (in localStorage), even if the reason later goes away,
 // e.g. "Under budget this month" stays once you've been under budget.
 import { toNum } from "./format";
 
-export type BadgeId = "streak3" | "streak7" | "subs5" | "budget" | "dues";
+export type BadgeId = "subs5" | "budget" | "dues";
 
 export interface Badge {
   id: BadgeId;
@@ -13,15 +13,12 @@ export interface Badge {
 }
 
 export const BADGES: Badge[] = [
-  { id: "streak3", title: "Three in a row", how: "Open Cadence 3 days in a row" },
-  { id: "streak7", title: "First week streak", how: "Open Cadence 7 days in a row" },
   { id: "subs5", title: "Added 5 subscriptions", how: "Track 5 subscriptions" },
   { id: "budget", title: "Under budget this month", how: "Set a monthly budget and stay under it" },
   { id: "dues", title: "All dues collected", how: "Everyone in Paisa Vasool has paid you back" },
 ];
 
 export interface BadgeInput {
-  bestStreak: number;
   subscriptions: number | null;
   /** Null when no budget is set. */
   budget: { over: boolean } | null | undefined;
@@ -33,8 +30,6 @@ export interface BadgeInput {
 /** The badges whose condition holds right now. */
 export function qualifying(i: BadgeInput): BadgeId[] {
   const ids: BadgeId[] = [];
-  if (i.bestStreak >= 3) ids.push("streak3");
-  if (i.bestStreak >= 7) ids.push("streak7");
   if ((i.subscriptions ?? 0) >= 5) ids.push("subs5");
   if (i.budget && !i.budget.over) ids.push("budget");
   if ((i.people ?? 0) > 0 && i.toCollect != null && toNum(i.toCollect) <= 0) ids.push("dues");
